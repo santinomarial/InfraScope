@@ -1,91 +1,82 @@
 # InfraScope
 
-InfraScope is an early prototype of an AI-assisted software reliability investigation tool. It aims to help developers investigate real GitHub issues, pull requests, and repository histories to find recurring bugs, trace attempted fixes, and assess whether similar failures reappear over time. The current prototype collects GitHub issues, stores them in SQLite, and supports basic local text search.
+InfraScope is a project to build an AI-assisted GitHub bug investigation tool. It will help developers find related bug reports, trace previous fixes, and investigate whether a failure has returned. The initial focus is the public [Redis repository](https://github.com/redis/redis).
 
-## Run the Prototype
+Bug reports can describe similar symptoms without identifying the same cause. InfraScope's goal is to assemble the relevant reports, discussions, and fixes into a timeline with source links, showing which connections are supported and which remain uncertain.
 
-Requires Python 3.10 or newer. No third-party packages or API key are required for public data.
+## Current Prototype
+
+The current version is a Python command-line tool that:
+
+- Collects a limited sample of GitHub issues, excluding pull requests.
+- Stores their titles, descriptions, states, timestamps, and source links in SQLite.
+- Updates existing records without creating duplicates or replacing newer data with older versions.
+- Searches stored titles and descriptions for a word or phrase.
+
+AI analysis, connections to fixes, timelines, and a graphical interface are planned. Search results currently indicate matching text; they do not establish that reports describe the same underlying bug.
+
+[Watch the prototype demonstration](https://drive.google.com/file/d/14HszA3YG7QWqkB0JsHzaSAVKNvOWK7Ds/view?usp=sharing).
+
+## Run It
+
+Use Python 3.10 or newer. Run these commands from the repository folder. No additional Python packages are needed.
+
+**1. Collect Redis issues:**
 
 ```sh
-python3 infrascope.py collect --repo redis/redis --max-pages 1
-python3 infrascope.py list --repo redis/redis
-python3 infrascope.py list --repo redis/redis --query timeout --limit 5
+python3 infrascope.py collect --repo redis/redis
 ```
 
-Collection requests up to 100 records per page, including pull requests, then excludes pull requests. Therefore one page can yield fewer than 100 issues. The default is one page: this is a bounded sample of recently created records, not the entire repository history. Increase `--max-pages` to sample more pages. Search only covers issues already stored; an empty result does not mean the repository has never had that problem.
+This creates `data/infrascope.sqlite3`. The database stays on your computer and is excluded from Git.
 
-The database defaults to `data/infrascope.sqlite3` and is ignored by Git. Repeating collection updates existing rows using repository and issue number as the key; older records do not overwrite newer ones. Stored fields include title, description, state, source URL, and creation/update timestamps. Comments, PR relationships, and AI analysis are not implemented yet. Search uses a case-insensitive literal substring (SQLite's default case folding is primarily ASCII).
+By default, collection requests one page of up to 100 GitHub records. That page can contain pull requests, which the tool excludes, so fewer than 100 issues may be stored. To collect more pages, add `--max-pages 3`. Public repositories can be accessed without a token; an optional `GITHUB_TOKEN` environment variable supports authenticated requests if needed.
 
-If GitHub rate-limits requests, wait and retry or supply a token through the `GITHUB_TOKEN` environment variable. The program does not print or store that token. Network/API failures return an error without importing a partial fetched batch.
-
-### Reproducible Offline Demo
-
-The fixture contains two **synthetic issues** and one synthetic pull request. These are not Redis reports; use the separate demo repository and database below.
+**2. View three stored reports:**
 
 ```sh
-python3 infrascope.py collect --repo demo/demo --fixture tests/fixtures/issues.json --db data/demo.sqlite3
-python3 infrascope.py list --repo demo/demo --db data/demo.sqlite3
-python3 infrascope.py list --repo demo/demo --db data/demo.sqlite3 --query timeout
-python3 infrascope.py collect --repo demo/demo --fixture tests/fixtures/issues.json --db data/demo.sqlite3
+python3 infrascope.py list --repo redis/redis --limit 3
+```
+
+**3. Search their titles and descriptions:**
+
+```sh
+python3 infrascope.py list --repo redis/redis --query maxmemory
+```
+
+Search only checks collected records. No matches does not mean the repository has never had that problem.
+
+**4. Repeat collection to check duplicate prevention:**
+
+```sh
+python3 infrascope.py collect --repo redis/redis
+```
+
+If the returned issues have not changed, the stored count stays the same. In the verified prototype run, collection stored 16 issues, search returned three matches, and repeating collection kept the total at 16. Live results can change as the repository changes.
+
+## Tests
+
+```sh
 python3 -m unittest discover -s tests -v
 ```
 
-Expect two stored issues, one timeout match, and still two issues after the repeated import. All ten tests should pass. Tests cover persistence, filtering, updates, stale records, search, pagination, invalid input, and network/API failures without contacting GitHub.
+The ten tests cover collection, pagination, filtering, storage, updates, search, and error handling. They use simulated API responses and temporary databases, so they do not require network access or modify your collected data.
 
-### Video Walkthrough (Under Three Minutes)
+## Offline Example
 
-1. Explain that issue collection is the first task in the project decomposition.
-2. Run the live collection and list commands, or explicitly identify the offline fixture as synthetic.
-3. Demonstrate text search and repeat collection to show that stored issues are not duplicated.
-4. Run the tests and explain that similarity analysis and timelines are future work.
+To try the tool without contacting GitHub, import the synthetic sample into a separate database:
 
-Upload your recording, enable viewing for anyone with the link, and replace the placeholder at the top of `journals/Journal02.md` before submission.
+```sh
+python3 infrascope.py collect --repo demo/demo --fixture tests/fixtures/issues.json --db data/demo.sqlite3
+python3 infrascope.py list --repo demo/demo --db data/demo.sqlite3 --query timeout
+```
 
-## Problem and Motivation
+This stores two fictional issues and returns one timeout match. The sample does not represent actual Redis bugs.
 
-Large open-source projects accumulate years of bug reports, discussions, fixes, and regressions. Determining whether a failure has happened before can mean manually searching many records and piecing together their relationships and timelines. That work is time-consuming and makes historical reliability evidence difficult to use.
+## Next Steps
 
-## Proposed Solution
+1. Evaluate retrieval against manually reviewed bug reports.
+2. Collect related discussions and pull requests to connect reports with attempted fixes.
+3. Build timelines and evaluate LLM judgments using source evidence.
+4. Create a Streamlit interface for reviewing investigations.
 
-InfraScope is intended to retrieve relevant GitHub records, identify potentially related failures, reconstruct the history around them, and produce evidence-backed investigation reports with links to their sources. Issue collection and basic local text search are implemented; relationship analysis and investigation reports are planned.
-
-## Planned Features
-
-- Retrieve issues and pull requests from public GitHub repositories using the GitHub REST API.
-- Store record metadata, descriptions, timestamps, and relationships in SQLite.
-- Search historical records with keyword and semantic retrieval.
-- Use an LLM to assess similarities between bug reports and identify potential recurring failures.
-- Reconstruct timelines of reported problems, attempted fixes, and subsequent reports.
-- Generate investigation reports with direct links to supporting issues and pull requests.
-- Provide an interactive Streamlit interface.
-- Evaluate retrieval accuracy and investigation quality against manually verified examples.
-
-## Planned Technology Stack
-
-- Python
-- GitHub REST API
-- SQLite
-- Pandas
-- Streamlit
-- LLM API
-- Python unittest (current prototype tests)
-- Optional embeddings for semantic retrieval
-
-## Public Data Source and Initial Scope
-
-The initial investigation target is the public [`redis/redis`](https://github.com/redis/redis) repository. InfraScope is planned to use publicly available issue, pull request, and repository-history data retrieved through the GitHub REST API.
-
-## Development Roadmap
-
-1. Define the investigation workflow and data model for GitHub records.
-2. Retrieve and store public issues and pull requests for the initial repository.
-3. Build and evaluate keyword-based historical search.
-4. Explore semantic retrieval and LLM-assisted similarity investigation.
-5. Reconstruct event timelines and generate evidence-linked reports.
-6. Develop the Streamlit interface and evaluate investigation quality.
-
-## Project Status
-
-The Journal 02 prototype implements bounded issue collection, SQLite persistence, and basic text search through a command-line interface. Ten automated tests pass, and a live one-page Redis import was verified. AI investigation, PR collection, timelines, and the Streamlit interface remain planned work.
-
-API references: [repository issues](https://docs.github.com/en/rest/issues/issues#list-repository-issues) and [pagination](https://docs.github.com/en/rest/using-the-rest-api/using-pagination-in-the-rest-api).
+Project journals: [Journal 01](journals/Journal01.md) · [Journal 02](journals/Journal02.md).
