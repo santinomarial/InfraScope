@@ -1,0 +1,25 @@
+[
+  {
+    "number": 1,
+    "title": "Synthetic example: connection timeout after reconnect",
+    "body": "Offline demonstration only. A client reports a timeout after reconnecting.",
+    "state": "open",
+    "html_url": "https://example.com/demo/issues/1",
+    "created_at": "2026-01-01T12:00:00Z",
+    "updated_at": "2026-01-02T12:00:00Z"
+  },
+  {
+    "number": 2,
+    "title": "Synthetic example: memory usage increases",
+    "body": null,
+    "state": "closed",
+    "html_url": "https://example.com/demo/issues/2",
+    "created_at": "2026-01-02T12:00:00Z",
+    "updated_at": "2026-01-03T12:00:00Z"
+  },
+  {
+    "number": 3,
+    "title": "Synthetic pull request: excluded from issue collection",
+    "pull_request": {"url": "https://example.com/demo/pulls/3"}
+  }
+]
