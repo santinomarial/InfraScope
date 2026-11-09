@@ -1,0 +1,200 @@
+{
+  "repository": "redis/redis",
+  "runs": [
+    {
+      "version": 1,
+      "kind": "year_sample",
+      "repository": "redis/redis",
+      "collected_at": "2026-11-09T04:28:50.827586Z",
+      "label": "class:bug",
+      "start_year": 2016,
+      "end_year": 2025,
+      "per_year": 100,
+      "sampling": "Earliest matching reports in each requested year; not a random sample.",
+      "status": "complete",
+      "years": [
+        {
+          "year": 2016,
+          "query": "repo:redis/redis is:issue label:\"class:bug\" created:2016-01-01..2016-12-31",
+          "returned": 1,
+          "total_matches": 1,
+          "capped": false,
+          "incomplete_results": false
+        },
+        {
+          "year": 2017,
+          "query": "repo:redis/redis is:issue label:\"class:bug\" created:2017-01-01..2017-12-31",
+          "returned": 1,
+          "total_matches": 1,
+          "capped": false,
+          "incomplete_results": false
+        },
+        {
+          "year": 2018,
+          "query": "repo:redis/redis is:issue label:\"class:bug\" created:2018-01-01..2018-12-31",
+          "returned": 0,
+          "total_matches": 0,
+          "capped": false,
+          "incomplete_results": false
+        },
+        {
+          "year": 2019,
+          "query": "repo:redis/redis is:issue label:\"class:bug\" created:2019-01-01..2019-12-31",
+          "returned": 0,
+          "total_matches": 0,
+          "capped": false,
+          "incomplete_results": false
+        },
+        {
+          "year": 2020,
+          "query": "repo:redis/redis is:issue label:\"class:bug\" created:2020-01-01..2020-12-31",
+          "returned": 5,
+          "total_matches": 5,
+          "capped": false,
+          "incomplete_results": false
+        },
+        {
+          "year": 2021,
+          "query": "repo:redis/redis is:issue label:\"class:bug\" created:2021-01-01..2021-12-31",
+          "returned": 3,
+          "total_matches": 3,
+          "capped": false,
+          "incomplete_results": false
+        },
+        {
+          "year": 2022,
+          "query": "repo:redis/redis is:issue label:\"class:bug\" created:2022-01-01..2022-12-31",
+          "returned": 1,
+          "total_matches": 1,
+          "capped": false,
+          "incomplete_results": false
+        },
+        {
+          "year": 2023,
+          "query": "repo:redis/redis is:issue label:\"class:bug\" created:2023-01-01..2023-12-31",
+          "returned": 0,
+          "total_matches": 0,
+          "capped": false,
+          "incomplete_results": false
+        },
+        {
+          "year": 2024,
+          "query": "repo:redis/redis is:issue label:\"class:bug\" created:2024-01-01..2024-12-31",
+          "returned": 5,
+          "total_matches": 5,
+          "capped": false,
+          "incomplete_results": false
+        },
+        {
+          "year": 2025,
+          "query": "repo:redis/redis is:issue label:\"class:bug\" created:2025-01-01..2025-12-31",
+          "returned": 2,
+          "total_matches": 2,
+          "capped": false,
+          "incomplete_results": false
+        }
+      ],
+      "record_count": 18
+    },
+    {
+      "version": 1,
+      "kind": "year_sample",
+      "repository": "redis/redis",
+      "collected_at": "2026-11-09T04:30:51.317824Z",
+      "selection": "bug in:title",
+      "label": null,
+      "start_year": 2016,
+      "end_year": 2025,
+      "per_year": 100,
+      "sampling": "Earliest matching reports in each requested year; not a random sample.",
+      "status": "complete",
+      "years": [
+        {
+          "year": 2016,
+          "query": "repo:redis/redis is:issue bug in:title created:2016-01-01..2016-12-31",
+          "returned": 11,
+          "total_matches": 11,
+          "capped": false,
+          "incomplete_results": false
+        },
+        {
+          "year": 2017,
+          "query": "repo:redis/redis is:issue bug in:title created:2017-01-01..2017-12-31",
+          "returned": 14,
+          "total_matches": 14,
+          "capped": false,
+          "incomplete_results": false
+        },
+        {
+          "year": 2018,
+          "query": "repo:redis/redis is:issue bug in:title created:2018-01-01..2018-12-31",
+          "returned": 18,
+          "total_matches": 18,
+          "capped": false,
+          "incomplete_results": false
+        },
+        {
+          "year": 2019,
+          "query": "repo:redis/redis is:issue bug in:title created:2019-01-01..2019-12-31",
+          "returned": 14,
+          "total_matches": 14,
+          "capped": false,
+          "incomplete_results": false
+        },
+        {
+          "year": 2020,
+          "query": "repo:redis/redis is:issue bug in:title created:2020-01-01..2020-12-31",
+          "returned": 93,
+          "total_matches": 93,
+          "capped": false,
+          "incomplete_results": false
+        },
+        {
+          "year": 2021,
+          "query": "repo:redis/redis is:issue bug in:title created:2021-01-01..2021-12-31",
+          "returned": 100,
+          "total_matches": 153,
+          "capped": true,
+          "incomplete_results": false
+        },
+        {
+          "year": 2022,
+          "query": "repo:redis/redis is:issue bug in:title created:2022-01-01..2022-12-31",
+          "returned": 100,
+          "total_matches": 149,
+          "capped": true,
+          "incomplete_results": false
+        },
+        {
+          "year": 2023,
+          "query": "repo:redis/redis is:issue bug in:title created:2023-01-01..2023-12-31",
+          "returned": 100,
+          "total_matches": 141,
+          "capped": true,
+          "incomplete_results": false
+        },
+        {
+          "year": 2024,
+          "query": "repo:redis/redis is:issue bug in:title created:2024-01-01..2024-12-31",
+          "returned": 100,
+          "total_matches": 103,
+          "capped": true,
+          "incomplete_results": false
+        },
+        {
+          "year": 2025,
+          "query": "repo:redis/redis is:issue bug in:title created:2025-01-01..2025-12-31",
+          "returned": 100,
+          "total_matches": 105,
+          "capped": true,
+          "incomplete_results": false
+        }
+      ],
+      "record_count": 650
+    }
+  ],
+  "frozen_record_count": 676,
+  "earliest_report": "2016-01-07T07:41:28Z",
+  "latest_report": "2026-10-31T18:28:22Z",
+  "note": "The corpus combines yearly samples, the initial prototype records, and reports collected through investigations."
+}

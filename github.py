@@ -1,0 +1,113 @@
+"""Minimal GitHub REST client shared by issue collection and history collection."""
+
+from datetime import datetime, timezone
+import json
+import re
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+
+REPO = r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+'
+ENDPOINT = rf'/repos/{REPO}/(?:issues|(?:issues|pulls)/[1-9][0-9]*(?:/comments|/timeline)?)'
+
+
+def normalize_repository(value):
+    if not isinstance(value, str) or not re.fullmatch(REPO, value):
+        raise ValueError('Use a repository in owner/name format.')
+    return value.lower()
+
+
+def rate_limit_reset(headers):
+    """Describe when GitHub will accept requests again, if it said so."""
+    retry_after = headers.get('Retry-After')
+    if retry_after and retry_after.isdigit():
+        return f'in {retry_after} seconds'
+    reset = headers.get('X-RateLimit-Reset')
+    if reset and reset.isdigit():
+        when = datetime.fromtimestamp(int(reset), timezone.utc)
+        return 'after ' + when.isoformat().replace('+00:00', 'Z')
+    return 'later'
+
+
+def request_json(path, token=None, params=None):
+    # Construct requests ourselves; never send credentials to a URL from report text.
+    if path != '/search/issues' and not re.fullmatch(ENDPOINT, path):
+        raise ValueError('Unsupported GitHub endpoint.')
+    url = 'https://api.github.com' + path
+    if params:
+        url += '?' + urlencode(params)
+    headers = {'Accept': 'application/vnd.github+json', 'User-Agent': 'InfraScope',
+               'X-GitHub-Api-Version': '2022-11-28'}
+    if token:
+        headers['Authorization'] = f'Bearer {token}'
+    try:
+        with urlopen(Request(url, headers=headers), timeout=30) as response:
+            return json.load(response), 'rel="next"' in response.headers.get('Link', '')
+    except HTTPError as error:
+        error.close()
+        error_headers = error.headers or {}
+        if (error.code == 429 or error_headers.get('Retry-After')
+                or (error.code == 403 and error_headers.get('X-RateLimit-Remaining') == '0')):
+            raise RuntimeError(f'GitHub rate-limited the request; retry {rate_limit_reset(error_headers)}. '
+                               'Setting GITHUB_TOKEN raises the limit.') from error
+        if error.code == 403:
+            raise RuntimeError(f'GitHub denied access to {path}. Check GITHUB_TOKEN permissions.') from error
+        if error.code == 404:
+            raise RuntimeError(f'{path} was not found or is inaccessible.') from error
+        raise RuntimeError(f'GitHub returned HTTP {error.code} for {path}.') from error
+    except (URLError, TimeoutError) as error:
+        raise RuntimeError('Could not reach GitHub. Check your connection and retry.') from error
+
+
+def fetch_pages(path, max_pages, token, params=None):
+    """Fetch up to max_pages of a list endpoint; report whether more pages remain."""
+    records, truncated = [], False
+    for page in range(1, max_pages + 1):
+        batch, truncated = request_json(path, token, {**(params or {}), 'per_page': 100, 'page': page})
+        if not isinstance(batch, list) or any(not isinstance(item, dict) for item in batch):
+            raise ValueError('Expected a JSON array of GitHub objects.')
+        records.extend(batch)
+        if not truncated:
+            break
+    return records, truncated
+
+
+def fetch_issues(repo, max_pages=1, token=None, label=None, oldest_first=False):
+    """Fetch a bounded sample, excluding PRs (which share the issues endpoint)."""
+    params = {'state': 'all', 'sort': 'created', 'direction': 'asc' if oldest_first else 'desc'}
+    if label:
+        params['labels'] = label
+    records, _ = fetch_pages(f'/repos/{normalize_repository(repo)}/issues', max_pages, token, params)
+    return [item for item in records if 'pull_request' not in item]
+
+
+def fetch_issue_year(repo, year, limit=100, label='class:bug', token=None, bug_title=False):
+    """Take a reproducible bounded slice of one year's bug-labeled reports."""
+    repo = normalize_repository(repo)
+    if type(year) is not int or not 1970 <= year <= datetime.now(timezone.utc).year:
+        raise ValueError('Choose a year from 1970 through the current year.')
+    if type(limit) is not int or not 1 <= limit <= 100:
+        raise ValueError('Per-year sample size must be between 1 and 100.')
+    if not bug_title and (not isinstance(label, str) or not label.strip() or any(c in label for c in '\n\r"')):
+        raise ValueError('Use a nonempty GitHub label without quotes or line breaks.')
+    selection = 'bug in:title' if bug_title else f'label:"{label}"'
+    query = f'repo:{repo} is:issue {selection} created:{year}-01-01..{year}-12-31'
+    response, more = request_json('/search/issues', token,
+                                  {'q': query, 'sort': 'created', 'order': 'asc',
+                                   'per_page': limit, 'page': 1})
+    if (not isinstance(response, dict) or not isinstance(response.get('items'), list)
+            or type(response.get('total_count')) is not int
+            or type(response.get('incomplete_results')) is not bool):
+        raise ValueError('Invalid GitHub search response.')
+    records = response['items']
+    if any(not isinstance(item, dict) or 'pull_request' in item
+           or not str(item.get('created_at', '')).startswith(f'{year}-')
+           or not str(item.get('html_url', '')).lower().startswith(f'https://github.com/{repo}/issues/')
+           for item in records):
+        raise ValueError('Search returned a PR, another repository, or a report outside the requested year.')
+    coverage = {'year': year, 'query': query, 'returned': len(records),
+                'total_matches': response['total_count'],
+                'capped': more or response['total_count'] > len(records),
+                'incomplete_results': response['incomplete_results']}
+    return records, coverage

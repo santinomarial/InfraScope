@@ -1,0 +1,136 @@
+"""Combine a seed report, older search candidates, and their evidence histories."""
+
+from datetime import datetime, timezone
+import json
+
+from history import (build_events, collect_history, github_url, load_history, markdown_text,
+                     save_history, timestamp)
+from relationships import instant, rank_reports, reference_evidence, snapshot_records
+from storage import save_issues
+
+
+def get_snapshot(connection, repo, number, max_pages, max_links, token, offline, refresh):
+    if not refresh or offline:
+        try:
+            return load_history(connection, repo, number)
+        except ValueError:
+            if offline:
+                raise
+    snapshot = collect_history(repo, number, max_pages, max_links, token)
+    records = [snapshot['issue']] + [linked['record'] for linked in snapshot['linked']
+                                    if linked['repository'] == repo and linked['kind'] == 'issues']
+    save_issues(connection, repo, records)
+    save_history(connection, snapshot)
+    return snapshot
+
+
+def trace_report(connection, repo, number, limit=3, max_pages=1, max_links=3,
+                 token=None, offline=False, refresh=False):
+    seed = get_snapshot(connection, repo, number, max_pages, max_links, token, offline, refresh)
+    records = snapshot_records(connection, repo)
+    query, candidates, eligible = rank_reports(records, repo, seed['issue'], limit)
+    histories, failures = [seed], []
+    for candidate in candidates:
+        try:
+            histories.append(get_snapshot(connection, repo, candidate['number'], max_pages, max_links,
+                                          token, offline, refresh))
+        except (ValueError, RuntimeError) as error:
+            failures.append({'number': candidate['number'], 'error': str(error)})
+    by_number = {snapshot['number']: snapshot for snapshot in histories}
+    links = [evidence for snapshot in histories
+             for evidence in reference_evidence(snapshot['issue'], repo, snapshot)]
+    comparisons = []
+    for candidate in candidates:
+        old = by_number.get(candidate['number'])
+        pair_links = [e for e in links if {e['from'], e['to']} == {number, candidate['number']}]
+        merged_before = []
+        for linked in old['linked'] if old else []:
+            merged = linked['record'].get('merged_at')
+            if linked['kind'] == 'pulls' and merged and instant(merged) < instant(seed['issue']['created_at']):
+                merged_before.append({'repository': linked['repository'], 'number': linked['number'],
+                                      'merged_at': merged, 'url': linked['record']['html_url']})
+        comparisons.append({'number': candidate['number'], 'title': candidate['title'],
+                            'url': candidate['html_url'], 'created_at': candidate['created_at'],
+                            'history_available': old is not None, 'explicit_references': pair_links,
+                            'referenced_prs_merged_before_seed': merged_before,
+                            'assessment': 'explicit_reference_and_prior_merge_require_causal_review' if pair_links and merged_before
+                            else 'explicit_reference_requires_causal_review' if pair_links else 'keyword_similarity_only'})
+    result = {'version': 1, 'repository': repo, 'seed': number, 'query': query,
+              'created_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
+              'eligible_older_reports': eligible, 'candidate_limit': limit,
+              'comparisons': comparisons, 'histories': histories, 'failures': failures,
+              'conclusion': 'Recurrence is unconfirmed. Check root cause, affected versions, reproduction steps, and fix effectiveness.'}
+    with connection:
+        connection.execute('''CREATE TABLE IF NOT EXISTS investigations (
+            repository TEXT NOT NULL, seed INTEGER NOT NULL, payload TEXT NOT NULL,
+            PRIMARY KEY(repository,seed))''')
+        connection.execute('INSERT INTO investigations VALUES (?,?,?) ON CONFLICT(repository,seed) '
+                           'DO UPDATE SET payload=excluded.payload', (repo, number, json.dumps(result)))
+    return result
+
+
+def load_investigation(connection, repo, number):
+    exists = connection.execute("SELECT 1 FROM sqlite_master WHERE name='investigations'").fetchone()
+    row = connection.execute('SELECT payload FROM investigations WHERE repository=? AND seed=?',
+                              (repo, number)).fetchone() if exists else None
+    if row is None:
+        raise ValueError('No combined investigation saved. Run trace first.')
+    return json.loads(row[0])
+
+
+def render_investigation(result):
+    repo, seed = result['repository'], result['seed']
+    lines = [f'# Combined investigation: {repo} #{seed}', '',
+             f'Seed: https://github.com/{repo}/issues/{seed}',
+             f'Created: {result["created_at"]}', '',
+             f'Search terms: {markdown_text(result["query"])}',
+             f'Searched {result["eligible_older_reports"]} stored reports created before the seed; '
+             f'selected up to {result["candidate_limit"]}.', '',
+             '## Findings to review', '', result['conclusion'], '']
+    for candidate in result['comparisons']:
+        lines += [f'### Earlier report #{candidate["number"]}: {markdown_text(candidate["title"])}', '',
+                  f'[Report]({github_url(candidate["url"], "https://github.com/" + repo)})', '',
+                  f'- Created: {candidate["created_at"]}; history available: {candidate["history_available"]}.',
+                  f'- Explicit references between these reports: {len(candidate["explicit_references"])}.',
+                  f'- Referenced PRs merged before the seed: {len(candidate["referenced_prs_merged_before_seed"])}.']
+        for evidence in candidate['explicit_references']:
+            lines += [f'- Reference #{evidence["from"]} → #{evidence["to"]}: '
+                      f'[evidence]({github_url(evidence["source_url"], "https://github.com/" + repo)}) '
+                      f'({markdown_text(evidence["kind"])}).']
+        for pr in candidate['referenced_prs_merged_before_seed']:
+            lines += [f'- [PR {pr["repository"]} #{pr["number"]}]({github_url(pr["url"], "https://github.com/" + repo)}) '
+                      f'merged {pr["merged_at"]}; effectiveness is unverified.']
+        lines += ['']
+    if not result['comparisons']:
+        lines += ['No older search candidates found in this collection.', '']
+    lines += ['## Coverage and missing evidence', '',
+              'Search uses current stored text, not an exact reconstruction of what was known when the seed opened. '
+              'Candidate histories can include later discussion. Reference links and merge dates do not confirm a shared cause. '
+              'Free-text references are shown as evidence; only timeline cross-references are expanded into full records.', '']
+    for snapshot in result['histories']:
+        coverage = snapshot['coverage']
+        lines += [f'- #{snapshot["number"]}, collected {snapshot["collected_at"]}: '
+                  f'{len(snapshot["comments"])} comments, {len(snapshot["events"])} events; '
+                  f'comments capped={coverage["comments_truncated"]}, events capped={coverage["timeline_truncated"]}, '
+                  f'links not expanded={coverage["links_not_expanded"]}.']
+        lines += [f'  - {markdown_text(warning)}' for warning in snapshot['warnings']]
+    lines += [f'- #{failure["number"]}: {markdown_text(failure["error"])}' for failure in result['failures']]
+    lines += ['', '## Combined timeline (UTC)', '']
+    entries, undated = {}, {}
+    for snapshot in result['histories']:
+        dated, unknown, _ = build_events(snapshot)
+        for event in dated:
+            key = event.get('event_id') or (event['date'], event['url'], event['title'])
+            entries.setdefault(key, {**event, 'report': snapshot['number']})
+        for event in unknown:
+            key = event.get('event_id') or (event['url'], event['title'])
+            undated.setdefault(key, event)
+    for event in sorted(entries.values(), key=lambda e: (datetime.fromisoformat(e['date'].replace('Z', '+00:00')), e['title'])):
+        lines += [f'### {event["date"]} — {markdown_text(event["title"])}', '',
+                  f'[Source]({event["url"]}) · collected through #{event["report"]}', '']
+        if event['text']:
+            lines += [f'> {markdown_text(event["text"])}', '']
+    if undated:
+        lines += ['## Undated evidence', '']
+        lines += [f'- {markdown_text(event["title"])} — [Source]({event["url"]})' for event in undated.values()]
+    return '\n'.join(lines) + '\n'

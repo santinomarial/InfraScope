@@ -1,0 +1,388 @@
+{
+  "repository": "redis/redis",
+  "corpus_size": 676,
+  "k": 5,
+  "summary": {
+    "bm25_baseline": {
+      "cases_with_known_links": 10,
+      "mean_known_link_recall_at_k": 0.7
+    },
+    "title_weighted_bm25": {
+      "cases_with_known_links": 10,
+      "mean_known_link_recall_at_k": 0.7
+    }
+  },
+  "cases": [
+    {
+      "seed": 7607,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            7605,
+            7540,
+            5623,
+            4268,
+            4695
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            7605,
+            7540,
+            5623,
+            4268,
+            4695
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "make fails exception executing client tail such file directory line invoked within server procedure lindex argv set uplevel srv killing still running master data",
+      "older_candidates": 73
+    },
+    {
+      "seed": 7704,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            7605,
+            7607,
+            5623,
+            7540,
+            7657
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 0.0,
+          "known_link_reciprocal_rank": 0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            7605,
+            7607,
+            5623,
+            7540,
+            7657
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 0.0,
+          "known_link_reciprocal_rank": 0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "make fails exception executing client error writing file70 broken pipe 49mok ready 49mtesting unit type set lpos ziplist multibulk zadd key length zset xadd",
+      "older_candidates": 82
+    },
+    {
+      "seed": 7879,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            7878,
+            4458,
+            7704,
+            5305,
+            3016
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            7878,
+            4458,
+            7704,
+            5305,
+            7004
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "redismodule unblockclient behaviour not match documentation client callback privdata reply timeout function zig issue something use blocking blockclientonkeys unblocking",
+      "older_candidates": 104
+    },
+    {
+      "seed": 7880,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            7878,
+            7879,
+            4458,
+            4371,
+            7704
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            7878,
+            7879,
+            4458,
+            4371,
+            7704
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "calling redismodule signalkeyasready timer callback not trigger reply ctx int argv redismodulectx return call redismodulestring key argc void err should unblock",
+      "older_candidates": 105
+    },
+    {
+      "seed": 8828,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            7704,
+            5623,
+            8530,
+            7662,
+            7657
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 0.0,
+          "known_link_reciprocal_rank": 0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            7704,
+            5623,
+            8530,
+            7662,
+            7657
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 0.0,
+          "known_link_reciprocal_rank": 0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "make fails ubuntu tests unit networking tcl ready testing ziplist list set type restore lpos linkedlist blmove left right existing key blpop",
+      "older_candidates": 202
+    },
+    {
+      "seed": 10198,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            8828,
+            7704,
+            9160,
+            8924,
+            7986
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 0.25,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            8828,
+            7704,
+            8924,
+            9160,
+            7986
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 0.3333333333333333,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "xautoclaim returns nil old messages pel integer xxxx x12 pending aivencloud com edit xe5 x10 xe7 still xread message",
+      "older_candidates": 269
+    },
+    {
+      "seed": 10950,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            7704,
+            8828,
+            10053,
+            8706,
+            8351
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 0.3333333333333333,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            7704,
+            8828,
+            10053,
+            8706,
+            8351
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 0.3333333333333333,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "ubuntu gcc active defrag failed ready frag 49mok server memefficiency max latency make starting unit memory efficiency values range",
+      "older_candidates": 340
+    },
+    {
+      "seed": 11104,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            6072,
+            9223,
+            5029,
+            10346,
+            9257
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 0.5,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            6072,
+            9223,
+            5029,
+            10346,
+            9257
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 0.5,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "slot rebalancing stop due loading error cluster nodes weight master masters setslot only slots cli rebalance use command node following",
+      "older_candidates": 353
+    },
+    {
+      "seed": 14441,
+      "known_linked_pairs": 2,
+      "reviewed_causal_pairs": 0,
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            14304,
+            8173,
+            12396,
+            8538,
+            8601
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 0.0,
+          "known_link_reciprocal_rank": 0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            14304,
+            8173,
+            12396,
+            8538,
+            8601
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 0.0,
+          "known_link_reciprocal_rank": 0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "fails illumos gmake clean szilard projekt dev null true directory export home cli modules src entering check tests",
+      "older_candidates": 644
+    },
+    {
+      "seed": 16085,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            16078,
+            8828,
+            14441,
+            10578,
+            13554
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            16078,
+            8828,
+            14441,
+            10578,
+            13554
+          ],
+          "unresolved_results": 5,
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "cross listpack read aborts after loading rdb form entry server length wide data stream cli boundary unstable but lpvalidatenext default same",
+      "older_candidates": 666
+    }
+  ],
+  "limitations": "Retrospective current text; older candidates only. Known links measure link recovery, not recurring bugs. Unlinked pairs are not assumed unrelated."
+}

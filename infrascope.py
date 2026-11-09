@@ -4,18 +4,24 @@ import argparse
 import json
 import os
 from pathlib import Path
-import re
 import sqlite3
 import sys
-from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+
+from evaluation import evaluate_dataset, prepare_dataset, write_dataset
+from corpus import collect_years
+from github import fetch_issues, normalize_repository
+from history import collect_history, load_history, render_timeline, save_history
+from retrieval import search_issues
+from storage import connect_database, count_issues, find_issues, save_issues
+from relationships import prepare_pairs, evaluate_pairs
+from investigation import trace_report, load_investigation, render_investigation
 
 
 def repository(value):
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", value):
-        raise argparse.ArgumentTypeError("Use a repository in owner/name format.")
-    return value.lower()
+    try:
+        return normalize_repository(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(str(error)) from error
 
 
 def positive_int(value):
@@ -25,140 +31,243 @@ def positive_int(value):
     return number
 
 
-def fetch_issues(repo, max_pages=1, token=None):
-    """Fetch a bounded sample, excluding PRs (which share the issues endpoint)."""
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "InfraScope"}
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    records = []
-    for page in range(1, max_pages + 1):
-        query = urlencode({"state": "all", "sort": "created", "direction": "desc",
-                           "per_page": 100, "page": page})
-        request = Request(f"https://api.github.com/repos/{repo}/issues?{query}",
-                          headers=headers)
-        try:
-            with urlopen(request, timeout=30) as response:
-                batch = json.load(response)
-                has_next = 'rel="next"' in response.headers.get("Link", "")
-        except HTTPError as error:
-            if error.code in (403, 429):
-                raise RuntimeError("GitHub denied access or rate-limited the request. "
-                                   "Wait and retry, or set GITHUB_TOKEN.") from error
-            if error.code == 404:
-                raise RuntimeError(f"Repository {repo} was not found or is inaccessible.") from error
-            raise RuntimeError(f"GitHub returned HTTP {error.code}.") from error
-        except (URLError, TimeoutError) as error:
-            raise RuntimeError("Could not reach GitHub. Check your connection and retry.") from error
-        if not isinstance(batch, list) or any(not isinstance(item, dict) for item in batch):
-            raise ValueError("Expected a JSON array of GitHub issue objects.")
-        records.extend(item for item in batch if "pull_request" not in item)
-        if not has_next:
-            break
-    return records
+def open_existing(path):
+    if not path.is_file():
+        raise ValueError("Database does not exist. Run collect first.")
+    return connect_database(path)
 
 
-def connect_database(path):
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(path)
-    connection.row_factory = sqlite3.Row
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS issues (
-            repository TEXT NOT NULL,
-            number INTEGER NOT NULL,
-            title TEXT NOT NULL,
-            body TEXT NOT NULL,
-            state TEXT NOT NULL,
-            url TEXT NOT NULL,
-            created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL,
-            PRIMARY KEY (repository, number)
-        )
-    """)
-    return connection
+def print_issues(rows, repo, excerpts=False):
+    for row in rows:
+        # JSON escaping keeps untrusted titles from injecting terminal controls.
+        print(f"#{row['number']} [{row['state']}] {json.dumps(row['title'], ensure_ascii=False)}")
+        print(f"  {json.dumps(row['url'], ensure_ascii=False)}")
+        if excerpts:
+            print(f"  Match: {json.dumps(row['excerpt'], ensure_ascii=False)}")
+    print(f"Showing {len(rows)} matching issue(s) for {repo}.")
 
 
-def save_issues(connection, repo, records):
-    """Validate first, then insert/update the batch in one transaction."""
-    if not isinstance(records, list):
-        raise ValueError("Expected a JSON array of GitHub issue objects.")
-    rows = []
-    for item in records:
-        if not isinstance(item, dict):
-            raise ValueError("Each issue must be a JSON object.")
-        if "pull_request" in item:
-            continue
-        required = ("title", "state", "html_url", "created_at", "updated_at")
-        if (type(item.get("number")) is not int or item["number"] < 1
-                or any(not isinstance(item.get(key), str) for key in required)
-                or item.get("state") not in ("open", "closed")
-                or (item.get("body") is not None and not isinstance(item["body"], str))):
-            raise ValueError("Issue is missing valid number, title, state, URL, timestamps, or body.")
-        rows.append((repo, item["number"], item["title"], item.get("body") or "",
-                     item["state"], item["html_url"], item["created_at"], item["updated_at"]))
-    with connection:
-        connection.executemany("""
-            INSERT INTO issues VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(repository, number) DO UPDATE SET
-                title=excluded.title, body=excluded.body, state=excluded.state,
-                url=excluded.url, created_at=excluded.created_at,
-                updated_at=excluded.updated_at
-            WHERE excluded.updated_at >= issues.updated_at
-        """, rows)
-    return len(rows)
+def run_collect(args):
+    if args.fixture:
+        records = json.loads(args.fixture.read_text(encoding="utf-8"))
+    else:
+        records = fetch_issues(args.repo, args.max_pages, os.environ.get("GITHUB_TOKEN"),
+                               args.label, args.oldest_first)
+    connection = connect_database(args.db)
+    try:
+        count = save_issues(connection, args.repo, records)
+        total = count_issues(connection, args.repo)
+    finally:
+        connection.close()
+    print(f"Processed {count} issues; {total} stored for {args.repo} in {args.db}.")
+    print("Source: local fixture (not live data)." if args.fixture else
+          f"Source: GitHub; at most {args.max_pages} API page(s). This is a bounded sample.")
 
 
-def find_issues(connection, repo, query="", limit=10):
-    return connection.execute("""
-        SELECT * FROM issues WHERE repository = ?
-          AND (instr(lower(title), lower(?)) > 0 OR instr(lower(body), lower(?)) > 0)
-        ORDER BY created_at DESC, number DESC LIMIT ?
-    """, (repo, query, query, limit)).fetchall()
+def run_list(args):
+    connection = open_existing(args.db)
+    try:
+        print_issues(find_issues(connection, args.repo, args.query, args.limit), args.repo)
+    finally:
+        connection.close()
+
+
+def run_search(args):
+    connection = open_existing(args.db)
+    try:
+        print_issues(search_issues(connection, args.repo, args.query, args.limit), args.repo, excerpts=True)
+    finally:
+        connection.close()
+    print("Ordered by keyword relevance; matching words appear in brackets. These are leads, not confirmed relationships.")
+
+
+def run_prepare_eval(args):
+    connection = open_existing(args.db)
+    try:
+        dataset = prepare_dataset(connection, args.repo, args.query)
+    finally:
+        connection.close()
+    write_dataset(args.output, dataset)
+    print(f"Saved {len(dataset['records'])} reports and {len(dataset['cases'])} queries to {args.output}.")
+    print("All labels are unreviewed. Read the reports and record labels, reasons, and reviewer before evaluation.")
+
+
+def run_evaluate(args):
+    dataset = json.loads(args.dataset.read_text(encoding="utf-8"))
+    print(json.dumps(evaluate_dataset(dataset, args.k), indent=2, ensure_ascii=True))
+    print("Null scores mean insufficient labels; recall covers labeled relevant reports only.")
+
+
+def run_collect_years(args):
+    connection = connect_database(args.db)
+    try:
+        manifest = collect_years(connection, args.repo, args.start_year, args.end_year,
+                                 args.per_year, args.label, args.output, os.environ.get('GITHUB_TOKEN'), args.bug_title)
+    finally:
+        connection.close()
+    print(f"Saved {len(manifest['records'])} reports across {len(manifest['years'])} year buckets; manifest: {args.output}.")
+
+
+def run_prepare_pairs(args):
+    connection = open_existing(args.db)
+    try:
+        dataset = prepare_pairs(connection, args.repo, args.seed, args.max_seeds, args.pool_size)
+    finally:
+        connection.close()
+    write_dataset(args.output, dataset)
+    print(f"Saved {len(dataset['records'])} reports and {len(dataset['cases'])} seed cases to {args.output}.")
+    print('Links are weak relationship evidence. Causal labels remain unreviewed.')
+
+
+def run_evaluate_pairs(args):
+    dataset = json.loads(args.dataset.read_text(encoding='utf-8'))
+    report = evaluate_pairs(dataset, args.k)
+    if args.output:
+        write_dataset(args.output, report)
+        print(json.dumps(report['summary'], indent=2))
+        print(f'Saved full pair evaluation to {args.output}.')
+    else:
+        print(json.dumps(report, indent=2))
+
+
+def run_trace(args):
+    connection = connect_database(args.db)
+    try:
+        result = trace_report(connection, args.repo, args.issue, args.candidates, args.max_pages,
+                              args.max_links, os.environ.get('GITHUB_TOKEN'), args.offline, args.refresh)
+    finally:
+        connection.close()
+    print(f"Combined seed #{args.issue} with {len(result['comparisons'])} older candidates; "
+          f"histories unavailable for {len(result['failures'])} candidates.")
+    print('Use case-report with the same --repo, --issue, and --db to inspect the combined timeline.')
+
+
+def run_case_report(args):
+    connection = open_existing(args.db)
+    try:
+        report = render_investigation(load_investigation(connection, args.repo, args.issue))
+    finally:
+        connection.close()
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        with args.output.open('x', encoding='utf-8') as output:
+            output.write(report)
+        print(f'Saved combined report to {args.output}.')
+    else:
+        print(report)
+
+
+def run_investigate(args):
+    snapshot = collect_history(args.repo, args.issue, args.max_pages, args.max_links,
+                               os.environ.get("GITHUB_TOKEN"))
+    # Investigated reports and same-repository linked reports become searchable too.
+    reports = [snapshot['issue']] + [linked['record'] for linked in snapshot['linked']
+                                     if linked['kind'] == 'issues' and linked['repository'] == args.repo]
+    connection = connect_database(args.db)
+    try:
+        save_issues(connection, args.repo, reports)
+        save_history(connection, snapshot)
+    finally:
+        connection.close()
+    print(f"Saved history for {args.repo} #{args.issue}: {len(snapshot['comments'])} comments, "
+          f"{len(snapshot['events'])} timeline events, {len(snapshot['linked'])} expanded references.")
+    coverage = snapshot['coverage']
+    print(f"More comment pages: {coverage['comments_truncated']}; more timeline pages: "
+          f"{coverage['timeline_truncated']}; references not expanded: {coverage['links_not_expanded']}.")
+    print("Run timeline with the same --repo, --issue, and --db to inspect evidence and any collection warnings.")
+
+
+def run_timeline(args):
+    connection = open_existing(args.db)
+    try:
+        report = render_timeline(load_history(connection, args.repo, args.issue))
+    finally:
+        connection.close()
+    if not args.output:
+        print(report)
+        return
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open('x', encoding='utf-8') as output:
+        output.write(report)
+    print(f"Saved timeline to {args.output}.")
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(description=__doc__)
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    def command(name, handler, help, database=True):
+        sub = subparsers.add_parser(name, help=help)
+        sub.set_defaults(handler=handler)
+        if database:
+            sub.add_argument("--repo", type=repository, default="redis/redis")
+            sub.add_argument("--db", type=Path, default=Path("data/infrascope.sqlite3"))
+        return sub
+
+    collect = command("collect", run_collect, "Fetch a bounded issue sample or import a fixture")
+    collect.add_argument("--max-pages", type=positive_int, default=1,
+                         help="Maximum API pages, 100 records/page including PRs (default: 1)")
+    collect.add_argument("--label", help="Only collect issues with this GitHub label")
+    collect.add_argument("--oldest-first", action="store_true",
+                         help="Collect the oldest issues instead of the newest")
+    collect.add_argument("--fixture", type=Path, help="Import local JSON instead of contacting GitHub")
+    years = command('collect-years', run_collect_years, 'Sample bug-labeled issues from multiple years')
+    years.add_argument('--start-year', type=int, required=True)
+    years.add_argument('--end-year', type=int, required=True)
+    years.add_argument('--per-year', type=positive_int, default=100)
+    selection = years.add_mutually_exclusive_group()
+    selection.add_argument('--label', default='class:bug', help='GitHub label (Redis default: class:bug)')
+    selection.add_argument('--bug-title', action='store_true', help='Sample reports with bug in the title instead of filtering by label')
+    years.add_argument('--output', type=Path, required=True, help='New collection manifest and frozen reports')
+    show = command("list", run_list, "Inspect stored issues or filter by words")
+    show.add_argument("--query", default="", help="Case-insensitive; every word must appear")
+    show.add_argument("--limit", type=positive_int, default=10)
+    search = command("search", run_search, "Rank reports by keyword relevance")
+    search.add_argument("--query", required=True, help="Words to match; any word can match")
+    search.add_argument("--limit", type=positive_int, default=10)
+    prepare = command("prepare-eval", run_prepare_eval, "Snapshot stored reports for manual relevance labeling")
+    prepare.add_argument("--query", action="append", required=True, help="Repeat for multiple queries")
+    prepare.add_argument("--output", type=Path, required=True, help="New JSON file; never overwrites labels")
+    evaluate = command("evaluate", run_evaluate, "Compare search methods on a labeled snapshot", database=False)
+    evaluate.add_argument("--dataset", type=Path, required=True)
+    evaluate.add_argument("--k", type=positive_int, default=5)
+    pairs = command('prepare-pairs', run_prepare_pairs, 'Create report-pair evaluation with link evidence')
+    pairs.add_argument('--seed', type=positive_int, action='append')
+    pairs.add_argument('--max-seeds', type=positive_int, default=20)
+    pairs.add_argument('--pool-size', type=positive_int, default=5)
+    pairs.add_argument('--output', type=Path, required=True)
+    pair_eval = command('evaluate-pairs', run_evaluate_pairs, 'Evaluate retrieval of older reports', database=False)
+    pair_eval.add_argument('--dataset', type=Path, required=True)
+    pair_eval.add_argument('--k', type=positive_int, default=5)
+    pair_eval.add_argument('--output', type=Path)
+    trace = command('trace', run_trace, 'Search from a report and combine candidate histories')
+    trace.add_argument('--issue', type=positive_int, required=True)
+    trace.add_argument('--candidates', type=positive_int, default=3)
+    trace.add_argument('--max-pages', type=positive_int, default=1)
+    trace.add_argument('--max-links', type=positive_int, default=3)
+    trace.add_argument('--offline', action='store_true', help='Use saved histories only; no network requests')
+    trace.add_argument('--refresh', action='store_true', help='Refresh histories instead of reusing saved snapshots')
+    case_report = command('case-report', run_case_report, 'Read a saved combined investigation')
+    case_report.add_argument('--issue', type=positive_int, required=True)
+    case_report.add_argument('--output', type=Path)
+    investigate = command("investigate", run_investigate,
+                          "Collect one report's discussion and explicitly linked history")
+    investigate.add_argument("--issue", type=positive_int, required=True)
+    investigate.add_argument("--max-pages", type=positive_int, default=2)
+    investigate.add_argument("--max-links", type=positive_int, default=5)
+    timeline = command("timeline", run_timeline, "Read a saved investigation as a timeline")
+    timeline.add_argument("--issue", type=positive_int, required=True)
+    timeline.add_argument("--output", type=Path, help="Write a new Markdown report; does not overwrite files")
+    return parser
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    subparsers = parser.add_subparsers(dest="command", required=True)
-    collect = subparsers.add_parser("collect", help="Fetch a bounded issue sample or import a fixture")
-    collect.add_argument("--max-pages", type=positive_int, default=1,
-                         help="Maximum API pages, 100 records/page including PRs (default: 1)")
-    collect.add_argument("--fixture", type=Path, help="Import local JSON instead of contacting GitHub")
-    show = subparsers.add_parser("list", help="Inspect stored issues or search their text")
-    show.add_argument("--query", default="", help="Case-insensitive literal substring")
-    show.add_argument("--limit", type=positive_int, default=10)
-    for command in (collect, show):
-        command.add_argument("--repo", type=repository, default="redis/redis")
-        command.add_argument("--db", type=Path, default=Path("data/infrascope.sqlite3"))
-    args = parser.parse_args(argv)
-    connection = None
+    args = build_parser().parse_args(argv)
     try:
-        if args.command == "collect":
-            if args.fixture:
-                records = json.loads(args.fixture.read_text(encoding="utf-8"))
-            else:
-                records = fetch_issues(args.repo, args.max_pages, os.environ.get("GITHUB_TOKEN"))
-            connection = connect_database(args.db)
-            count = save_issues(connection, args.repo, records)
-            total = connection.execute("SELECT COUNT(*) FROM issues WHERE repository = ?",
-                                       (args.repo,)).fetchone()[0]
-            print(f"Processed {count} issues; {total} stored for {args.repo} in {args.db}.")
-            print("Source: local fixture (not live data)." if args.fixture else
-                  f"Source: GitHub; at most {args.max_pages} API page(s). This is a bounded sample.")
-        else:
-            if not args.db.is_file():
-                raise ValueError("Database does not exist. Run collect first.")
-            connection = connect_database(args.db)
-            rows = find_issues(connection, args.repo, args.query, args.limit)
-            for row in rows:
-                # JSON escaping keeps untrusted titles from injecting terminal controls.
-                print(f"#{row['number']} [{row['state']}] {json.dumps(row['title'], ensure_ascii=False)}")
-                print(f"  {json.dumps(row['url'], ensure_ascii=False)}")
-            print(f"Showing {len(rows)} matching issue(s) for {args.repo}.")
+        args.handler(args)
     except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
-    finally:
-        if connection is not None:
-            connection.close()
     return 0
 
 
