@@ -25,7 +25,13 @@ def get_snapshot(connection, repo, number, max_pages, max_links, token, offline,
 
 
 def trace_report(connection, repo, number, limit=3, max_pages=1, max_links=3,
-                 token=None, offline=False, refresh=False):
+                 token=None, offline=False, refresh=False, judge_model=None):
+    if judge_model:
+        import os
+        if offline:
+            raise ValueError('--offline cannot be combined with a live judge.')
+        if not os.environ.get('OPENAI_API_KEY'):
+            raise ValueError('Set OPENAI_API_KEY before requesting a live judge.')
     seed = get_snapshot(connection, repo, number, max_pages, max_links, token, offline, refresh)
     records = snapshot_records(connection, repo)
     query, candidates, eligible = rank_reports(records, repo, seed['issue'], limit)
@@ -60,6 +66,22 @@ def trace_report(connection, repo, number, limit=3, max_pages=1, max_links=3,
               'eligible_older_reports': eligible, 'candidate_limit': limit,
               'comparisons': comparisons, 'histories': histories, 'failures': failures,
               'conclusion': 'Recurrence is unconfirmed. Check root cause, affected versions, reproduction steps, and fix effectiveness.'}
+    if judge_model:
+        import os
+        from judge import build_packet, call_openai
+        from judge_evaluation import PRIORITY
+        candidate_records = {r['number']: r for r in candidates}
+        for comparison in comparisons:
+            packet = build_packet(repo, seed['issue'], candidate_records[comparison['number']], by_number)
+            try:
+                comparison['judge'] = call_openai(packet, judge_model, os.environ.get('OPENAI_API_KEY'))
+                comparison['judge_packet'] = packet
+            except RuntimeError as error:
+                comparison['judge_error'] = str(error)
+                break  # Preserve work and avoid spending on repeated provider failures.
+        if comparisons and all('judge' in c for c in comparisons):
+            comparisons.sort(key=lambda c: PRIORITY[c['judge']['relationship']])
+        result['judge_model'] = judge_model
     with connection:
         connection.execute('''CREATE TABLE IF NOT EXISTS investigations (
             repository TEXT NOT NULL, seed INTEGER NOT NULL, payload TEXT NOT NULL,
@@ -100,6 +122,18 @@ def render_investigation(result):
         for pr in candidate['referenced_prs_merged_before_seed']:
             lines += [f'- [PR {pr["repository"]} #{pr["number"]}]({github_url(pr["url"], "https://github.com/" + repo)}) '
                       f'merged {pr["merged_at"]}; effectiveness is unverified.']
+        if 'judge' in candidate:
+            judgment = candidate['judge']
+            lines += ['', f'**Model hypothesis: {judgment["relationship"]}** ({judgment["status"]}).', '',
+                      markdown_text(judgment['rationale']), '',
+                      'Citations are checked against supplied text; causal truth still requires review.']
+            for citation in judgment['citations']:
+                lines += [f'- [{markdown_text(citation["source_id"])}]({github_url(citation["url"], "https://github.com/" + repo)}) '
+                          f'({citation["supports"]}): {markdown_text(citation["quote"])}']
+            for missing in judgment['validation_issues'] + judgment['missing_evidence']:
+                lines += [f'- Missing or unsupported: {markdown_text(missing)}']
+        if 'judge_error' in candidate:
+            lines += ['', f'Model evaluation stopped: {markdown_text(candidate["judge_error"])}']
         lines += ['']
     if not result['comparisons']:
         lines += ['No older search candidates found in this collection.', '']

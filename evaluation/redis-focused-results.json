@@ -1,0 +1,581 @@
+{
+  "repository": "redis/redis",
+  "corpus_size": 676,
+  "k": 5,
+  "summary": {
+    "bm25_baseline": {
+      "cases_with_known_links": 10,
+      "mean_known_link_recall_at_k": 0.7,
+      "cases_with_reviewed_causal_positives": 3,
+      "mean_reviewed_causal_recall_at_k": 1.0,
+      "cases_with_resolved_causal_precision": 0,
+      "mean_reviewed_causal_precision_at_k": null,
+      "cases_with_reviewed_recurrence_positives": 0,
+      "mean_reviewed_recurrence_recall_at_k": null
+    },
+    "title_weighted_bm25": {
+      "cases_with_known_links": 10,
+      "mean_known_link_recall_at_k": 0.7,
+      "cases_with_reviewed_causal_positives": 3,
+      "mean_reviewed_causal_recall_at_k": 1.0,
+      "cases_with_resolved_causal_precision": 0,
+      "mean_reviewed_causal_precision_at_k": null,
+      "cases_with_reviewed_recurrence_positives": 0,
+      "mean_reviewed_recurrence_recall_at_k": null
+    }
+  },
+  "cases": [
+    {
+      "seed": 7607,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 6
+      },
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            7605,
+            7540,
+            5623,
+            7606,
+            4411
+          ],
+          "unresolved_results": 2,
+          "returned_relationship_counts": {
+            "unrelated": 3,
+            "unreviewed": 2
+          },
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            7605,
+            7540,
+            5623,
+            7606,
+            4411
+          ],
+          "unresolved_results": 2,
+          "returned_relationship_counts": {
+            "unrelated": 3,
+            "unreviewed": 2
+          },
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "make fails exception executing client tail such file directory now post build automated testing error reproduction",
+      "older_candidates": 73
+    },
+    {
+      "seed": 7704,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 5,
+        "shared_symptoms": 2
+      },
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            5623,
+            7540,
+            7605,
+            7657,
+            7607
+          ],
+          "unresolved_results": 2,
+          "returned_relationship_counts": {
+            "unrelated": 3,
+            "shared_symptoms": 2
+          },
+          "known_link_recall_at_k": 0.0,
+          "known_link_reciprocal_rank": 0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            5623,
+            7540,
+            7605,
+            7657,
+            7607
+          ],
+          "unresolved_results": 2,
+          "returned_relationship_counts": {
+            "unrelated": 3,
+            "shared_symptoms": 2
+          },
+          "known_link_recall_at_k": 0.0,
+          "known_link_reciprocal_rank": 0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "make fails exception executing client error writing file70 broken pipe tests err unit tcl type equal publish match not stream somevalue xread should after",
+      "older_candidates": 82
+    },
+    {
+      "seed": 7879,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 7
+      },
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            4458,
+            7878,
+            4371,
+            7704,
+            3016
+          ],
+          "unresolved_results": 1,
+          "returned_relationship_counts": {
+            "unrelated": 4,
+            "unreviewed": 1
+          },
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 0.5,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            4458,
+            7878,
+            4371,
+            7704,
+            3016
+          ],
+          "unresolved_results": 1,
+          "returned_relationship_counts": {
+            "unrelated": 4,
+            "unreviewed": 1
+          },
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 0.5,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "redismodule unblockclient behaviour not match documentation callback client timeout privdata issue something function reply problem signature sorry text bit confusing",
+      "older_candidates": 104
+    },
+    {
+      "seed": 7880,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 5,
+        "shared_symptoms": 1
+      },
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            7879,
+            4458,
+            7878,
+            5305,
+            3016
+          ],
+          "unresolved_results": 2,
+          "returned_relationship_counts": {
+            "unrelated": 3,
+            "shared_symptoms": 1,
+            "unreviewed": 1
+          },
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 0.3333333333333333,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            7879,
+            4458,
+            7878,
+            5305,
+            3016
+          ],
+          "unresolved_results": 2,
+          "returned_relationship_counts": {
+            "unrelated": 3,
+            "shared_symptoms": 1,
+            "unreviewed": 1
+          },
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 0.3333333333333333,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "calling redismodule signalkeyasready timer callback not trigger reply call should unblock command second however issue signalling list one after",
+      "older_candidates": 105
+    },
+    {
+      "seed": 8828,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 7
+      },
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            7704,
+            8530,
+            7928,
+            7933,
+            7583
+          ],
+          "unresolved_results": 3,
+          "returned_relationship_counts": {
+            "unrelated": 2,
+            "unreviewed": 3
+          },
+          "known_link_recall_at_k": 0.0,
+          "known_link_reciprocal_rank": 0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            7704,
+            8530,
+            7928,
+            7933,
+            7583
+          ],
+          "unresolved_results": 3,
+          "returned_relationship_counts": {
+            "unrelated": 2,
+            "unreviewed": 3
+          },
+          "known_link_recall_at_k": 0.0,
+          "known_link_reciprocal_rank": 0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "make fails ubuntu tests unit networking tcl bind set failed err config address match specified addresses",
+      "older_candidates": 202
+    },
+    {
+      "seed": 10198,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 5,
+        "shared_symptoms": 1
+      },
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            8924,
+            8574,
+            5305,
+            8064,
+            3726
+          ],
+          "unresolved_results": 4,
+          "returned_relationship_counts": {
+            "shared_symptoms": 1,
+            "unreviewed": 3,
+            "unrelated": 1
+          },
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            8924,
+            8574,
+            3726,
+            5305,
+            8034
+          ],
+          "unresolved_results": 4,
+          "returned_relationship_counts": {
+            "shared_symptoms": 1,
+            "unreviewed": 3,
+            "unrelated": 1
+          },
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "xautoclaim returns nil old messages pel edit still xread message return but pending use read works see above calling some",
+      "older_candidates": 269
+    },
+    {
+      "seed": 10950,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 0,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 4,
+        "uncertain": 1,
+        "shared_symptoms": 1
+      },
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            10053,
+            7704,
+            8828,
+            9035,
+            8871
+          ],
+          "unresolved_results": 3,
+          "returned_relationship_counts": {
+            "shared_symptoms": 1,
+            "unrelated": 2,
+            "unreviewed": 2
+          },
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            10053,
+            7704,
+            8828,
+            9035,
+            8871
+          ],
+          "unresolved_results": 3,
+          "returned_relationship_counts": {
+            "shared_symptoms": 1,
+            "unrelated": 2,
+            "unreviewed": 2
+          },
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "ubuntu gcc active defrag failed unit memefficiency make err tests tcl context type eval line cmd assert max latency",
+      "older_candidates": 340
+    },
+    {
+      "seed": 11104,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 1,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 4,
+        "same_cause": 1,
+        "uncertain": 1
+      },
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            9223,
+            5029,
+            2990,
+            7788,
+            10346
+          ],
+          "unresolved_results": 2,
+          "returned_relationship_counts": {
+            "same_cause": 1,
+            "unrelated": 2,
+            "unreviewed": 2
+          },
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": 1.0,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            9223,
+            5029,
+            2990,
+            10346,
+            7788
+          ],
+          "unresolved_results": 2,
+          "returned_relationship_counts": {
+            "same_cause": 1,
+            "unrelated": 2,
+            "unreviewed": 2
+          },
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": 1.0,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "slot rebalancing stop due loading error nodes cluster master masters setslot only slots use command following replica not cli rebalance",
+      "older_candidates": 353
+    },
+    {
+      "seed": 14441,
+      "known_linked_pairs": 2,
+      "reviewed_causal_pairs": 1,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 7,
+        "same_cause": 1
+      },
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            14304,
+            7662,
+            9226,
+            7657,
+            7540
+          ],
+          "unresolved_results": 4,
+          "returned_relationship_counts": {
+            "same_cause": 1,
+            "unreviewed": 4
+          },
+          "known_link_recall_at_k": 0.0,
+          "known_link_reciprocal_rank": 0,
+          "reviewed_causal_recall_at_k": 1.0,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            14304,
+            7662,
+            9226,
+            7657,
+            7540
+          ],
+          "unresolved_results": 4,
+          "returned_relationship_counts": {
+            "same_cause": 1,
+            "unreviewed": 4
+          },
+          "known_link_recall_at_k": 0.0,
+          "known_link_reciprocal_rank": 0,
+          "reviewed_causal_recall_at_k": 1.0,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "fails illumos illegal option run properly tar exception executing client omnios r151054 host wget xvfz gmake",
+      "older_candidates": 644
+    },
+    {
+      "seed": 16085,
+      "known_linked_pairs": 1,
+      "reviewed_causal_pairs": 1,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 5,
+        "same_cause": 1
+      },
+      "methods": {
+        "bm25_baseline": {
+          "returned": [
+            16078,
+            10578,
+            13957,
+            14257,
+            13337
+          ],
+          "unresolved_results": 3,
+          "returned_relationship_counts": {
+            "same_cause": 1,
+            "unrelated": 1,
+            "unreviewed": 3
+          },
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": 1.0,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        },
+        "title_weighted_bm25": {
+          "returned": [
+            16078,
+            10578,
+            13957,
+            14257,
+            13337
+          ],
+          "unresolved_results": 3,
+          "returned_relationship_counts": {
+            "same_cause": 1,
+            "unrelated": 1,
+            "unreviewed": 3
+          },
+          "known_link_recall_at_k": 1.0,
+          "known_link_reciprocal_rank": 1.0,
+          "reviewed_causal_recall_at_k": 1.0,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": null
+        }
+      },
+      "query": "cross listpack read aborts after loading rdb entry lpvalidatenext boundary form but stream same not one both reads narrow length written older",
+      "older_candidates": 666
+    }
+  ],
+  "query_strategy": "focused",
+  "relationship_counts": {
+    "recurrence": 0,
+    "same_cause": 3,
+    "shared_symptoms": 5,
+    "uncertain": 2,
+    "unrelated": 55,
+    "unreviewed": 0
+  },
+  "review": {
+    "date": "2026-11-15",
+    "method": "AI-assisted close reading of frozen report text",
+    "independent_human_review": false,
+    "split": "development",
+    "original_pairs_reviewed": 55,
+    "additional_pairs": 10,
+    "scope": "Reported fault relationships, not proof that unrelated reports can share no hidden defect. Different failing operations with explicit evidence support negatives; ambiguous causes remain uncertain.",
+    "evidence": "Review excerpts use zero-based Python string offsets into frozen bodies. Full bodies remain authoritative. GitHub link evidence is preserved separately and is not inflated by review citations.",
+    "recurrence_rule": "Require evidence of a shared cause, an effective intervening fix, and the later failure in a version containing that fix. Duplicate reports, persistent bugs, incomplete fixes, and newly introduced regressions alone do not qualify.",
+    "limitations": "Review was not blinded to candidate selection or earlier aggregate rankings. No original Redis bugs were reproduced. No new comments, fixes, or attachment contents are frozen here; unsupported diagnoses remain unresolved. All cases are development cases, not a held-out test set."
+  },
+  "limitations": "Retrospective current text; older candidates only. Scores describe retrieval against supplied labels, not classifier accuracy or independent ground truth. Known links measure link recovery, not recurring bugs. Causal recall covers labeled positives only; precision excludes cases with unresolved returned pairs, including shared symptoms. No recurrence positives means recurrence recall is null, not zero. Unlinked pairs are not assumed unrelated.",
+  "experiment": "Development-only query and candidate-text cleanup; existing labels are unchanged and may not cover new top-five candidates. Not held-out evidence."
+}

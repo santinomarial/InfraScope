@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "report_pairs",
   "repository": "redis/redis",
-  "description": "Explicit links are weak relationship evidence. Human causal labels remain unreviewed.",
+  "description": "Frozen development corpus with AI-assisted pair judgments and source excerpts. Not independent human ground truth.",
   "records": [
     {
       "number": 2990,
@@ -6094,42 +6094,162 @@
       "seed": 7607,
       "query": "make fails exception executing client tail such file directory line invoked within server procedure lindex argv set uplevel srv killing still running master data",
       "older_candidates": 73,
-      "reviewer": "",
+      "reviewer": "Codex (AI-assisted evidence review; not independently human-verified)",
       "pairs": [
         {
           "candidate": 4268,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "The seed fails while invoking tail in a Tcl log-reading helper. #4268 diagnoses an uninitialized replication backlog after role changes; it does not describe a shell-helper failure.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7607,
+              "source_url": "https://github.com/redis/redis/issues/7607",
+              "field": "body",
+              "start": 964,
+              "end": 1614,
+              "excerpt": "[exception]: Executing test client: tail: +      28: No such file or directory.\r\ntail: +      28: No such file or directory\r\n    while executing\r\n\"exec tail +$from_line < $stdout\"\r\n    (procedure \"wait_for_log_message\" line 5)\r\n    invoked from within\r\n\"wait_for_log_message -1 \"*Loading DB in memory*\" $loglines 2000 1\"\r\n    (\"uplevel\" body line 43)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n    invoked from within\r\n\"start_server {} {\r\n            set master [srv 0 client]\r\n            set master_host [srv 0 host]\r\n            set master_port [srv 0 port]\r\n\r\n           ...\"\r\n    (\"uplevel\" body line 5)"
+            },
+            {
+              "issue": 4268,
+              "source_url": "https://github.com/redis/redis/issues/4268",
+              "field": "body",
+              "start": 1308,
+              "end": 1958,
+              "excerpt": "The problem is, when a redis becomes a slave, **AND ONLY A PARTIAL SYNC TAKEN PLACE (T3)**, the slave's backlog will not be initialized, so, it will not record any command propagated from the master, which make the slave's replication offset always smaller than the master's. Finally, after switch-over, the new slave wants to PSYNC with the new master, but the offset-checking-progress will reject the psync command, because a smaller offset master cannot supply enough data for a bigger offset slave. A full sync is needed.\r\n\r\nThere is a walk-around for this, which just initialize the backlog if it is null, it works fine so far. Check out few lin"
+            }
+          ]
         },
         {
           "candidate": 4695,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "The seed shows tail treating its line argument as a filename. #4695 shows a Redis 4.0.1 crash through rejson.so and libc; these are different reported failure paths.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7607,
+              "source_url": "https://github.com/redis/redis/issues/7607",
+              "field": "body",
+              "start": 964,
+              "end": 1614,
+              "excerpt": "[exception]: Executing test client: tail: +      28: No such file or directory.\r\ntail: +      28: No such file or directory\r\n    while executing\r\n\"exec tail +$from_line < $stdout\"\r\n    (procedure \"wait_for_log_message\" line 5)\r\n    invoked from within\r\n\"wait_for_log_message -1 \"*Loading DB in memory*\" $loglines 2000 1\"\r\n    (\"uplevel\" body line 43)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n    invoked from within\r\n\"start_server {} {\r\n            set master [srv 0 client]\r\n            set master_host [srv 0 host]\r\n            set master_port [srv 0 port]\r\n\r\n           ...\"\r\n    (\"uplevel\" body line 5)"
+            },
+            {
+              "issue": 4695,
+              "source_url": "https://github.com/redis/redis/issues/4695",
+              "field": "body",
+              "start": 0,
+              "end": 650,
+              "excerpt": "Using rejson module. \r\n\r\n=== REDIS BUG REPORT START: Cut & paste starting from here ===\r\n1:M 21 Feb 03:25:28.030 # Redis 4.0.1 crashed by signal: 11\r\n1:M 21 Feb 03:25:28.030 # Crashed running the instuction at: 0x7f3aa91c0532\r\n1:M 21 Feb 03:25:28.030 # Accessing address: (nil)\r\n1:M 21 Feb 03:25:28.030 # Failed assertion: <no assertion failed> (<no file>:0)\r\n\r\n------ STACK TRACE ------\r\nEIP:\r\n/lib/x86_64-linux-gnu/libc.so.6(abort+0x232)[0x7f3aa91c0532]\r\n\r\nBacktrace:\r\nredis-server *:6379(logStackTrace+0x29)[0x467a89]\r\nredis-server *:6379(sigsegvHandler+0xa6)[0x468126]\r\n/lib/x86_64-linux-gnu/libpthread.so.0(+0xf890)[0x7f3aa9544890]\r\n/lib/x86_64-"
+            }
+          ]
         },
         {
           "candidate": 5623,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#5623 identifies a test-harness port being increased by 100 in external mode. The seed reaches replication tests and fails at exec tail, not at the initial connection.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7607,
+              "source_url": "https://github.com/redis/redis/issues/7607",
+              "field": "body",
+              "start": 964,
+              "end": 1614,
+              "excerpt": "[exception]: Executing test client: tail: +      28: No such file or directory.\r\ntail: +      28: No such file or directory\r\n    while executing\r\n\"exec tail +$from_line < $stdout\"\r\n    (procedure \"wait_for_log_message\" line 5)\r\n    invoked from within\r\n\"wait_for_log_message -1 \"*Loading DB in memory*\" $loglines 2000 1\"\r\n    (\"uplevel\" body line 43)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n    invoked from within\r\n\"start_server {} {\r\n            set master [srv 0 client]\r\n            set master_host [srv 0 host]\r\n            set master_port [srv 0 port]\r\n\r\n           ...\"\r\n    (\"uplevel\" body line 5)"
+            },
+            {
+              "issue": 5623,
+              "source_url": "https://github.com/redis/redis/issues/5623",
+              "field": "body",
+              "start": 1092,
+              "end": 1666,
+              "excerpt": "## reason \r\nthe actual port program tries to connect is 12445,  read the code around, we can find the port is added by 100, and passed to the client process. \r\n\r\nthis line, the {*}$::argv definitely should be moved to the last of the line, or it will be overwritten.\r\n\r\n## related\r\nI found someone asked this question on stackoverflow.  https://stackoverflow.com/questions/10390008/using-external-redis-server-for-testing-tcl-scripts?rq=1\r\nIt is unbelievable that in such a popular open-source project, there is no one who ever successfully run\r\nunitttests in external mode."
+            }
+          ]
+        },
+        {
+          "candidate": 5998,
+          "evidence": [],
+          "selection": "additional_contrast_pair",
+          "relationship": "unrelated",
+          "reason": "Both concern test/debugging work, but the seed has a tail invocation error and #5998 identifies unreleased ACL subcommand strings. The documented mechanisms differ.",
+          "review_evidence": [
+            {
+              "issue": 7607,
+              "source_url": "https://github.com/redis/redis/issues/7607",
+              "field": "body",
+              "start": 964,
+              "end": 1614,
+              "excerpt": "[exception]: Executing test client: tail: +      28: No such file or directory.\r\ntail: +      28: No such file or directory\r\n    while executing\r\n\"exec tail +$from_line < $stdout\"\r\n    (procedure \"wait_for_log_message\" line 5)\r\n    invoked from within\r\n\"wait_for_log_message -1 \"*Loading DB in memory*\" $loglines 2000 1\"\r\n    (\"uplevel\" body line 43)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n    invoked from within\r\n\"start_server {} {\r\n            set master [srv 0 client]\r\n            set master_host [srv 0 host]\r\n            set master_port [srv 0 port]\r\n\r\n           ...\"\r\n    (\"uplevel\" body line 5)"
+            },
+            {
+              "issue": 5998,
+              "source_url": "https://github.com/redis/redis/issues/5998",
+              "field": "body",
+              "start": 0,
+              "end": 484,
+              "excerpt": "The sds strings pointed by u->allowed_subcommands[id] should  be first released before releasing u->allowd_subcommands[id].\r\n```C\r\nvoid ACLResetSubcommandsForCommand(user *u, unsigned long id) {\r\n    if (u->allowed_subcommands && u->allowed_subcommands[id]) {\r\n\tfor (int i = 0; u->allowed_subcommands[id][i]; i ++)    // release sds first!\r\n\t\tsdsfree(u->allowed_subcommands[id][i];\r\n        zfree(u->allowed_subcommands[id]);\r\n        u->allowed_subcommands[id] = NULL;\r\n    }\r\n}\r\n```"
+            }
+          ]
         },
         {
           "candidate": 7540,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#7540 fails at close $fd write in a CLI test. The seed explicitly reports a new tail error after upgrading Tcl; this is a different failing operation.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7607,
+              "source_url": "https://github.com/redis/redis/issues/7607",
+              "field": "body",
+              "start": 964,
+              "end": 1614,
+              "excerpt": "[exception]: Executing test client: tail: +      28: No such file or directory.\r\ntail: +      28: No such file or directory\r\n    while executing\r\n\"exec tail +$from_line < $stdout\"\r\n    (procedure \"wait_for_log_message\" line 5)\r\n    invoked from within\r\n\"wait_for_log_message -1 \"*Loading DB in memory*\" $loglines 2000 1\"\r\n    (\"uplevel\" body line 43)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n    invoked from within\r\n\"start_server {} {\r\n            set master [srv 0 client]\r\n            set master_host [srv 0 host]\r\n            set master_port [srv 0 port]\r\n\r\n           ...\"\r\n    (\"uplevel\" body line 5)"
+            },
+            {
+              "issue": 7540,
+              "source_url": "https://github.com/redis/redis/issues/7540",
+              "field": "body",
+              "start": 61,
+              "end": 711,
+              "excerpt": "[exception]: Executing test client: wrong # args: should be \"close channelId\".\r\nwrong # args: should be \"close channelId\"\r\n    while executing\r\n\"close $fd write\"\r\n    (\"uplevel\" body line 20)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n "
+            }
+          ]
         },
         {
           "candidate": 7605,
-          "relationship": "unreviewed",
-          "reason": "",
+          "relationship": "unrelated",
+          "reason": "This is a follow-up report, not evidence of recurrence: #7605 fails at close $fd write, whereas the seed reports a new exec tail failure after the Tcl upgrade.",
           "evidence": [
             {
               "from": 7607,
               "to": 7605,
               "kind": "report_text_reference",
               "source_url": "https://github.com/redis/redis/issues/7607"
+            }
+          ],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7607,
+              "source_url": "https://github.com/redis/redis/issues/7607",
+              "field": "body",
+              "start": 964,
+              "end": 1614,
+              "excerpt": "[exception]: Executing test client: tail: +      28: No such file or directory.\r\ntail: +      28: No such file or directory\r\n    while executing\r\n\"exec tail +$from_line < $stdout\"\r\n    (procedure \"wait_for_log_message\" line 5)\r\n    invoked from within\r\n\"wait_for_log_message -1 \"*Loading DB in memory*\" $loglines 2000 1\"\r\n    (\"uplevel\" body line 43)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n    invoked from within\r\n\"start_server {} {\r\n            set master [srv 0 client]\r\n            set master_host [srv 0 host]\r\n            set master_port [srv 0 port]\r\n\r\n           ...\"\r\n    (\"uplevel\" body line 5)"
+            },
+            {
+              "issue": 7605,
+              "source_url": "https://github.com/redis/redis/issues/7605",
+              "field": "body",
+              "start": 779,
+              "end": 1429,
+              "excerpt": "[exception]: Executing test client: wrong # args: should be \"close channelId\".\r\nwrong # args: should be \"close channelId\"\r\n    while executing\r\n\"close $fd write\"\r\n    (\"uplevel\" body line 20)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n "
             }
           ]
         }
@@ -6139,18 +6259,62 @@
       "seed": 7704,
       "query": "make fails exception executing client error writing file70 broken pipe 49mok ready 49mtesting unit type set lpos ziplist multibulk zadd key length zset xadd",
       "older_candidates": 82,
-      "reviewer": "",
+      "reviewer": "Codex (AI-assisted evidence review; not independently human-verified)",
       "pairs": [
         {
+          "candidate": 5305,
+          "evidence": [],
+          "selection": "additional_contrast_pair",
+          "relationship": "unrelated",
+          "reason": "The seed concerns a test process pipe. #5305 identifies missing replication forwarding after a paused client resumes; its replication stream is not the CLI input pipe.",
+          "review_evidence": [
+            {
+              "issue": 7704,
+              "source_url": "https://github.com/redis/redis/issues/7704",
+              "field": "body",
+              "start": 76702,
+              "end": 77352,
+              "excerpt": "broken pipe.\r\nerror writing \"file70\": broken pipe\r\n    while executing\r\n\"$client set large-key [string repeat \"x\" 20000]\"\r\n    (\"uplevel\" body line 13)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n  "
+            },
+            {
+              "issue": 5305,
+              "source_url": "https://github.com/redis/redis/issues/5305",
+              "field": "body",
+              "start": 186,
+              "end": 836,
+              "excerpt": "But we forget another important problem, when we process the unblocked clients, we just call `processInputBuffer` but forgot `replicationFeedSlavesFromMasterStream`:\r\n\r\n```c\r\nvoid processUnblockedClients(void) {\r\n    listNode *ln;\r\n    client *c;\r\n\r\n    while (listLength(server.unblocked_clients)) {\r\n        ln = listFirst(server.unblocked_clients);\r\n        serverAssert(ln != NULL);\r\n        c = ln->value;\r\n        listDelNode(server.unblocked_clients,ln);\r\n        c->flags &= ~CLIENT_UNBLOCKED;\r\n\r\n        /* Process remaining data in the input buffer, unless the client\r\n         * is blocked again. Actually processInputBuffer() checks that "
+            }
+          ]
+        },
+        {
           "candidate": 5623,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#5623 cannot connect to an external test server because the port is overwritten. The seed reaches the CLI pipe test and fails while writing a large key.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7704,
+              "source_url": "https://github.com/redis/redis/issues/7704",
+              "field": "body",
+              "start": 76702,
+              "end": 77352,
+              "excerpt": "broken pipe.\r\nerror writing \"file70\": broken pipe\r\n    while executing\r\n\"$client set large-key [string repeat \"x\" 20000]\"\r\n    (\"uplevel\" body line 13)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n  "
+            },
+            {
+              "issue": 5623,
+              "source_url": "https://github.com/redis/redis/issues/5623",
+              "field": "body",
+              "start": 1092,
+              "end": 1666,
+              "excerpt": "## reason \r\nthe actual port program tries to connect is 12445,  read the code around, we can find the port is added by 100, and passed to the client process. \r\n\r\nthis line, the {*}$::argv definitely should be moved to the last of the line, or it will be overwritten.\r\n\r\n## related\r\nI found someone asked this question on stackoverflow.  https://stackoverflow.com/questions/10390008/using-external-redis-server-for-testing-tcl-scripts?rq=1\r\nIt is unbelievable that in such a popular open-source project, there is no one who ever successfully run\r\nunitttests in external mode."
+            }
+          ]
         },
         {
           "candidate": 5998,
-          "relationship": "unreviewed",
-          "reason": "",
+          "relationship": "unrelated",
+          "reason": "The reference to #5998 occurs in a passing ACL regression test. The actual failure is a broken pipe while writing a large key in the CLI test, not an ACL allocation leak.",
           "evidence": [
             {
               "from": 7704,
@@ -6158,31 +6322,126 @@
               "kind": "report_text_reference",
               "source_url": "https://github.com/redis/redis/issues/7704"
             }
+          ],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7704,
+              "source_url": "https://github.com/redis/redis/issues/7704",
+              "field": "body",
+              "start": 76702,
+              "end": 77352,
+              "excerpt": "broken pipe.\r\nerror writing \"file70\": broken pipe\r\n    while executing\r\n\"$client set large-key [string repeat \"x\" 20000]\"\r\n    (\"uplevel\" body line 13)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n  "
+            },
+            {
+              "issue": 5998,
+              "source_url": "https://github.com/redis/redis/issues/5998",
+              "field": "body",
+              "start": 0,
+              "end": 484,
+              "excerpt": "The sds strings pointed by u->allowed_subcommands[id] should  be first released before releasing u->allowd_subcommands[id].\r\n```C\r\nvoid ACLResetSubcommandsForCommand(user *u, unsigned long id) {\r\n    if (u->allowed_subcommands && u->allowed_subcommands[id]) {\r\n\tfor (int i = 0; u->allowed_subcommands[id][i]; i ++)    // release sds first!\r\n\t\tsdsfree(u->allowed_subcommands[id][i];\r\n        zfree(u->allowed_subcommands[id]);\r\n        u->allowed_subcommands[id] = NULL;\r\n    }\r\n}\r\n```"
+            }
           ]
         },
         {
           "candidate": 7540,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "shared_symptoms",
+          "reason": "Both fail in the non-TTY Piping raw protocol test in Redis 6.0.6. The seed fails on a large-key write with a broken pipe; #7540 fails on close $fd write. A shared test alone does not establish the same cause.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7704,
+              "source_url": "https://github.com/redis/redis/issues/7704",
+              "field": "body",
+              "start": 76702,
+              "end": 77352,
+              "excerpt": "broken pipe.\r\nerror writing \"file70\": broken pipe\r\n    while executing\r\n\"$client set large-key [string repeat \"x\" 20000]\"\r\n    (\"uplevel\" body line 13)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n  "
+            },
+            {
+              "issue": 7540,
+              "source_url": "https://github.com/redis/redis/issues/7540",
+              "field": "body",
+              "start": 61,
+              "end": 711,
+              "excerpt": "[exception]: Executing test client: wrong # args: should be \"close channelId\".\r\nwrong # args: should be \"close channelId\"\r\n    while executing\r\n\"close $fd write\"\r\n    (\"uplevel\" body line 20)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n "
+            }
+          ]
         },
         {
           "candidate": 7605,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "shared_symptoms",
+          "reason": "Both fail in the same non-TTY CLI test, but the seed has a broken pipe on WSL and #7605 has a Tcl close-argument error on macOS. The frozen reports do not establish one cause.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7704,
+              "source_url": "https://github.com/redis/redis/issues/7704",
+              "field": "body",
+              "start": 76702,
+              "end": 77352,
+              "excerpt": "broken pipe.\r\nerror writing \"file70\": broken pipe\r\n    while executing\r\n\"$client set large-key [string repeat \"x\" 20000]\"\r\n    (\"uplevel\" body line 13)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n  "
+            },
+            {
+              "issue": 7605,
+              "source_url": "https://github.com/redis/redis/issues/7605",
+              "field": "body",
+              "start": 779,
+              "end": 1429,
+              "excerpt": "[exception]: Executing test client: wrong # args: should be \"close channelId\".\r\nwrong # args: should be \"close channelId\"\r\n    while executing\r\n\"close $fd write\"\r\n    (\"uplevel\" body line 20)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n "
+            }
+          ]
         },
         {
           "candidate": 7607,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "The seed fails writing to the CLI pipe. #7607 fails invoking tail in the replication log helper, a separate operation and test path.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7704,
+              "source_url": "https://github.com/redis/redis/issues/7704",
+              "field": "body",
+              "start": 76702,
+              "end": 77352,
+              "excerpt": "broken pipe.\r\nerror writing \"file70\": broken pipe\r\n    while executing\r\n\"$client set large-key [string repeat \"x\" 20000]\"\r\n    (\"uplevel\" body line 13)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n  "
+            },
+            {
+              "issue": 7607,
+              "source_url": "https://github.com/redis/redis/issues/7607",
+              "field": "body",
+              "start": 964,
+              "end": 1614,
+              "excerpt": "[exception]: Executing test client: tail: +      28: No such file or directory.\r\ntail: +      28: No such file or directory\r\n    while executing\r\n\"exec tail +$from_line < $stdout\"\r\n    (procedure \"wait_for_log_message\" line 5)\r\n    invoked from within\r\n\"wait_for_log_message -1 \"*Loading DB in memory*\" $loglines 2000 1\"\r\n    (\"uplevel\" body line 43)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n    invoked from within\r\n\"start_server {} {\r\n            set master [srv 0 client]\r\n            set master_host [srv 0 host]\r\n            set master_port [srv 0 port]\r\n\r\n           ...\"\r\n    (\"uplevel\" body line 5)"
+            }
+          ]
         },
         {
           "candidate": 7657,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#7657 identifies tail rejecting +31 in the replication log helper. The seed fails during a large-key write in the CLI pipe test.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7704,
+              "source_url": "https://github.com/redis/redis/issues/7704",
+              "field": "body",
+              "start": 76702,
+              "end": 77352,
+              "excerpt": "broken pipe.\r\nerror writing \"file70\": broken pipe\r\n    while executing\r\n\"$client set large-key [string repeat \"x\" 20000]\"\r\n    (\"uplevel\" body line 13)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n  "
+            },
+            {
+              "issue": 7657,
+              "source_url": "https://github.com/redis/redis/issues/7657",
+              "field": "body",
+              "start": 2403,
+              "end": 3053,
+              "excerpt": "[exception]: Executing test client: tail: cannot open '+31' for reading: No such file or directory.\r\ntail: cannot open '+31' for reading: No such file or directory\r\n    while executing\r\n\"exec tail +$from_line < $stdout\"\r\n    (procedure \"wait_for_log_message\" line 5)\r\n    invoked from within\r\n\"wait_for_log_message -1 \"*Loading DB in memory*\" $loglines 2000 1\"\r\n    (\"uplevel\" body line 43)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n    invoked from within\r\n\"start_server {} {\r\n            set master [srv 0 client]\r\n            set master_host [srv 0 host]\r\n            set master_port [srv 0 port]\r\n\r\n    "
+            }
+          ]
         }
       ]
     },
@@ -6190,48 +6449,187 @@
       "seed": 7879,
       "query": "redismodule unblockclient behaviour not match documentation client callback privdata reply timeout function zig issue something use blocking blockclientonkeys unblocking",
       "older_candidates": 104,
-      "reviewer": "",
+      "reviewer": "Codex (AI-assisted evidence review; not independently human-verified)",
       "pairs": [
         {
           "candidate": 3016,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "The seed concerns inaccessible private data in a module timeout callback. #3016 concerns variadic MIGRATE error cleanup, retrying freed values, and replication of deletes.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7879,
+              "source_url": "https://github.com/redis/redis/issues/7879",
+              "field": "body",
+              "start": 1383,
+              "end": 1797,
+              "excerpt": "There is no privdata argument in the signature, so that must be a mismatch with the documentation. But the biggest problem is that if you try to get the privdata with \r\n```zig\r\n    const pData: *ReplyData = @ptrCast(*ReplyData, RedisModule_GetBlockedClientPrivateData.?(ctx));\r\n``` \r\npData will always be NULL. Therefore it becomes impossible to access the privdata in this scenario.\r\n\r\nI am missing something?\r\n\r\n"
+            },
+            {
+              "issue": 3016,
+              "source_url": "https://github.com/redis/redis/issues/3016",
+              "field": "body",
+              "start": 275,
+              "end": 925,
+              "excerpt": "First, the new lists allocated on 4603 and 4604 are not freed under all error scenarios, for example on lines 4639, 4645, 4647, 4674, leading to memory leaks. Similarly for newargv allocated on 4748 – it is not freed in the socket_err case.\n\nMore concerning, however, is the undefined behavior of migrating multiple keys where they are not all acknowledged by the receiver. In the loop on 4750, we will retry the entire command in some cases on socket errors. This is after we have potentially already queued a reply to the client with an error and potentially already deleted some of the keys from the source. If we retry (or even if we fail out) we"
+            }
+          ]
         },
         {
           "candidate": 4458,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "Both involve module callbacks, but #4458 concerns command propagation after a reply callback, while the seed concerns NULL private data in the timeout callback.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7879,
+              "source_url": "https://github.com/redis/redis/issues/7879",
+              "field": "body",
+              "start": 1383,
+              "end": 1797,
+              "excerpt": "There is no privdata argument in the signature, so that must be a mismatch with the documentation. But the biggest problem is that if you try to get the privdata with \r\n```zig\r\n    const pData: *ReplyData = @ptrCast(*ReplyData, RedisModule_GetBlockedClientPrivateData.?(ctx));\r\n``` \r\npData will always be NULL. Therefore it becomes impossible to access the privdata in this scenario.\r\n\r\nI am missing something?\r\n\r\n"
+            },
+            {
+              "issue": 4458,
+              "source_url": "https://github.com/redis/redis/issues/4458",
+              "field": "body",
+              "start": 402,
+              "end": 1052,
+              "excerpt": "I believe that the problem is that the command RM_ReplicateVerbatim does not work if invoked in the reply callback.\r\n\r\nThe faster thing to test the hypothesis is to just call it somewhere else after the client is blocked and see if there are any effect, it is possible, I will do it, but it does require a non-trivial effort in my codebase, so please be patient. In the meantime, if you could either disprove or confirm the hypothesis it will be greatly appreciated.\r\n\r\nHowever reading the code it seems like the hypothesis is actually correct.\r\nWhen the client is unblocked the function `moduleHandleBlockedClients` should be called: https://github."
+            }
+          ]
         },
         {
           "candidate": 5305,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#5305 diagnoses omitted replication forwarding in processUnblockedClients. The seed concerns the module timeout callback private-data API, not replication offsets.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7879,
+              "source_url": "https://github.com/redis/redis/issues/7879",
+              "field": "body",
+              "start": 1383,
+              "end": 1797,
+              "excerpt": "There is no privdata argument in the signature, so that must be a mismatch with the documentation. But the biggest problem is that if you try to get the privdata with \r\n```zig\r\n    const pData: *ReplyData = @ptrCast(*ReplyData, RedisModule_GetBlockedClientPrivateData.?(ctx));\r\n``` \r\npData will always be NULL. Therefore it becomes impossible to access the privdata in this scenario.\r\n\r\nI am missing something?\r\n\r\n"
+            },
+            {
+              "issue": 5305,
+              "source_url": "https://github.com/redis/redis/issues/5305",
+              "field": "body",
+              "start": 186,
+              "end": 836,
+              "excerpt": "But we forget another important problem, when we process the unblocked clients, we just call `processInputBuffer` but forgot `replicationFeedSlavesFromMasterStream`:\r\n\r\n```c\r\nvoid processUnblockedClients(void) {\r\n    listNode *ln;\r\n    client *c;\r\n\r\n    while (listLength(server.unblocked_clients)) {\r\n        ln = listFirst(server.unblocked_clients);\r\n        serverAssert(ln != NULL);\r\n        c = ln->value;\r\n        listDelNode(server.unblocked_clients,ln);\r\n        c->flags &= ~CLIENT_UNBLOCKED;\r\n\r\n        /* Process remaining data in the input buffer, unless the client\r\n         * is blocked again. Actually processInputBuffer() checks that "
+            }
+          ]
+        },
+        {
+          "candidate": 5623,
+          "evidence": [],
+          "selection": "additional_contrast_pair",
+          "relationship": "unrelated",
+          "reason": "Both mention clients, but #5623 diagnoses a wrong external test-server port. The seed describes a module API returning NULL private data after a client is unblocked.",
+          "review_evidence": [
+            {
+              "issue": 7879,
+              "source_url": "https://github.com/redis/redis/issues/7879",
+              "field": "body",
+              "start": 1383,
+              "end": 1797,
+              "excerpt": "There is no privdata argument in the signature, so that must be a mismatch with the documentation. But the biggest problem is that if you try to get the privdata with \r\n```zig\r\n    const pData: *ReplyData = @ptrCast(*ReplyData, RedisModule_GetBlockedClientPrivateData.?(ctx));\r\n``` \r\npData will always be NULL. Therefore it becomes impossible to access the privdata in this scenario.\r\n\r\nI am missing something?\r\n\r\n"
+            },
+            {
+              "issue": 5623,
+              "source_url": "https://github.com/redis/redis/issues/5623",
+              "field": "body",
+              "start": 1092,
+              "end": 1666,
+              "excerpt": "## reason \r\nthe actual port program tries to connect is 12445,  read the code around, we can find the port is added by 100, and passed to the client process. \r\n\r\nthis line, the {*}$::argv definitely should be moved to the last of the line, or it will be overwritten.\r\n\r\n## related\r\nI found someone asked this question on stackoverflow.  https://stackoverflow.com/questions/10390008/using-external-redis-server-for-testing-tcl-scripts?rq=1\r\nIt is unbelievable that in such a popular open-source project, there is no one who ever successfully run\r\nunitttests in external mode."
+            }
+          ]
         },
         {
           "candidate": 7004,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#7004 reports BGSAVE failures, permission denial, and failed replica synchronization. The seed concerns module private-data access after unblocking.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7879,
+              "source_url": "https://github.com/redis/redis/issues/7879",
+              "field": "body",
+              "start": 1383,
+              "end": 1797,
+              "excerpt": "There is no privdata argument in the signature, so that must be a mismatch with the documentation. But the biggest problem is that if you try to get the privdata with \r\n```zig\r\n    const pData: *ReplyData = @ptrCast(*ReplyData, RedisModule_GetBlockedClientPrivateData.?(ctx));\r\n``` \r\npData will always be NULL. Therefore it becomes impossible to access the privdata in this scenario.\r\n\r\nI am missing something?\r\n\r\n"
+            },
+            {
+              "issue": 7004,
+              "source_url": "https://github.com/redis/redis/issues/7004",
+              "field": "body",
+              "start": 3466,
+              "end": 4116,
+              "excerpt": "Failed opening the RDB file dump.rdb (in server root dir /var/lib/redis) for saving: Permission denied\r\n\r\n\r\n=== REDIS BUG REPORT START: Cut & paste starting from here ===\r\n10049:C 18 Mar 2020 16:44:38.123 # Redis 5.0.7 crashed by signal: 11\r\n10049:C 18 Mar 2020 16:44:38.123 # Crashed running the instruction at: 0x4e1ed5\r\n10049:C 18 Mar 2020 16:44:38.124 # Accessing address: 0xc288\r\n10049:C 18 Mar 2020 16:44:38.124 # Failed assertion: <no assertion failed> (<no file>:0)\r\n\r\n------ STACK TRACE ------\r\nEIP:\r\nredis-rdb-bgsave 192.168.200.19:6379(je_malloc_usable_size+0x85)[0x4e1ed5]\r\n\r\nBacktrace:\r\nredis-rdb-bgsave 192.168.200.19:6379(logStackTrace"
+            }
+          ]
         },
         {
           "candidate": 7704,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "The seed is a module timeout/private-data problem. #7704 is a broken pipe in the Tcl CLI integration test.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7879,
+              "source_url": "https://github.com/redis/redis/issues/7879",
+              "field": "body",
+              "start": 1383,
+              "end": 1797,
+              "excerpt": "There is no privdata argument in the signature, so that must be a mismatch with the documentation. But the biggest problem is that if you try to get the privdata with \r\n```zig\r\n    const pData: *ReplyData = @ptrCast(*ReplyData, RedisModule_GetBlockedClientPrivateData.?(ctx));\r\n``` \r\npData will always be NULL. Therefore it becomes impossible to access the privdata in this scenario.\r\n\r\nI am missing something?\r\n\r\n"
+            },
+            {
+              "issue": 7704,
+              "source_url": "https://github.com/redis/redis/issues/7704",
+              "field": "body",
+              "start": 76702,
+              "end": 77352,
+              "excerpt": "broken pipe.\r\nerror writing \"file70\": broken pipe\r\n    while executing\r\n\"$client set large-key [string repeat \"x\" 20000]\"\r\n    (\"uplevel\" body line 13)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n  "
+            }
+          ]
         },
         {
           "candidate": 7878,
-          "relationship": "unreviewed",
-          "reason": "",
+          "relationship": "unrelated",
+          "reason": "The seed explicitly uses UnblockClient as a workaround for #7878. Its new problem is NULL private data after the timeout callback; #7878 concerns SignalKeyAsReady not invoking the reply callback. A workaround dependency is not a common cause.",
           "evidence": [
             {
               "from": 7879,
               "to": 7878,
               "kind": "report_text_reference",
               "source_url": "https://github.com/redis/redis/issues/7879"
+            }
+          ],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7879,
+              "source_url": "https://github.com/redis/redis/issues/7879",
+              "field": "body",
+              "start": 1383,
+              "end": 1797,
+              "excerpt": "There is no privdata argument in the signature, so that must be a mismatch with the documentation. But the biggest problem is that if you try to get the privdata with \r\n```zig\r\n    const pData: *ReplyData = @ptrCast(*ReplyData, RedisModule_GetBlockedClientPrivateData.?(ctx));\r\n``` \r\npData will always be NULL. Therefore it becomes impossible to access the privdata in this scenario.\r\n\r\nI am missing something?\r\n\r\n"
+            },
+            {
+              "issue": 7878,
+              "source_url": "https://github.com/redis/redis/issues/7878",
+              "field": "body",
+              "start": 1661,
+              "end": 2202,
+              "excerpt": "Just load the module and run the command \"bug1 123\". It will be blocked until timing out after 10 seconds despite having called ```RedisModule_SignalKeyAsReady``` directly after blocking.\r\nNote, I also tested to calling ```RedisModule_SignalKeyAsReady``` from a timer callback with the exact same result.\r\n\r\n**Expected behavior**\r\n\r\nThe ```BlockedReplyCallback``` should be called after signaling that the key is ready. \r\n\r\n**Additional information**\r\n\r\nThis is on a Mac running redis 6.0.8 and the latest redismodule.h (from yesterday).\r\n\r\n"
             }
           ]
         }
@@ -6241,30 +6639,112 @@
       "seed": 7880,
       "query": "calling redismodule signalkeyasready timer callback not trigger reply ctx int argv redismodulectx return call redismodulestring key argc void err should unblock",
       "older_candidates": 105,
-      "reviewer": "",
+      "reviewer": "Codex (AI-assisted evidence review; not independently human-verified)",
       "pairs": [
         {
           "candidate": 4371,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#4371 describes concurrent file-event registration calling stale callbacks in an external multithreaded program. The seed reproduces missing module replies after a Redis timer callback, without that concurrent registration scenario.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7880,
+              "source_url": "https://github.com/redis/redis/issues/7880",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "When using ```RedisModule_BlockClientOnKeys``` it should be possible to unblock the client by calling ```RedisModule_SignalKeyAsReady```. However this is not working if the call is performed inside the callback of a timer.\r\nThe following code reproduces the issue. Note that for RedisModule_SignalKeyAsReady to work at all, the key we are signalling must exist before we call it as reported here (https://github.com/redis/redis/issues/7878)\r\n\r\n```c\r\n#include \"redismodule.h\"\r\n#include <stdlib.h>\r\n\r\nint BlockedReplyCallback(RedisModuleCtx *ctx, RedisModuleString **argv, int argc)  {\r\n    RedisModule_Log(ctx, \"warning\", \"Reply callback!\");\r\n    Redi"
+            },
+            {
+              "issue": 4371,
+              "source_url": "https://github.com/redis/redis/issues/4371",
+              "field": "body",
+              "start": 907,
+              "end": 1385,
+              "excerpt": "When thread 1 add file event to thread 2 and thread 1 has just executed aeApiAddEvent (run on line 12 ), just at the moment thread 2 is calling file event (rfileProc or wfileProc), but the Variable rfileProc, wfileProc and clientData of fe is old version, is from last registrar, not current, then thread 2 would call wrong callback funtion with wront clientData. At last, the program may crash.\r\nThis problem has bothered me for a long time.\r\nI'm sorry that my english is poor."
+            }
+          ]
         },
         {
           "candidate": 4458,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#4458 reaches a reply callback but replication does not propagate. The seed does not invoke the expected reply callback after signaling from a timer.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7880,
+              "source_url": "https://github.com/redis/redis/issues/7880",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "When using ```RedisModule_BlockClientOnKeys``` it should be possible to unblock the client by calling ```RedisModule_SignalKeyAsReady```. However this is not working if the call is performed inside the callback of a timer.\r\nThe following code reproduces the issue. Note that for RedisModule_SignalKeyAsReady to work at all, the key we are signalling must exist before we call it as reported here (https://github.com/redis/redis/issues/7878)\r\n\r\n```c\r\n#include \"redismodule.h\"\r\n#include <stdlib.h>\r\n\r\nint BlockedReplyCallback(RedisModuleCtx *ctx, RedisModuleString **argv, int argc)  {\r\n    RedisModule_Log(ctx, \"warning\", \"Reply callback!\");\r\n    Redi"
+            },
+            {
+              "issue": 4458,
+              "source_url": "https://github.com/redis/redis/issues/4458",
+              "field": "body",
+              "start": 402,
+              "end": 1052,
+              "excerpt": "I believe that the problem is that the command RM_ReplicateVerbatim does not work if invoked in the reply callback.\r\n\r\nThe faster thing to test the hypothesis is to just call it somewhere else after the client is blocked and see if there are any effect, it is possible, I will do it, but it does require a non-trivial effort in my codebase, so please be patient. In the meantime, if you could either disprove or confirm the hypothesis it will be greatly appreciated.\r\n\r\nHowever reading the code it seems like the hypothesis is actually correct.\r\nWhen the client is unblocked the function `moduleHandleBlockedClients` should be called: https://github."
+            }
+          ]
+        },
+        {
+          "candidate": 5305,
+          "evidence": [],
+          "selection": "additional_contrast_pair",
+          "relationship": "unrelated",
+          "reason": "Both involve blocked clients, but #5305 documents omitted replication forwarding after unblocking. The seed concerns module key readiness and a missing timer-triggered reply.",
+          "review_evidence": [
+            {
+              "issue": 7880,
+              "source_url": "https://github.com/redis/redis/issues/7880",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "When using ```RedisModule_BlockClientOnKeys``` it should be possible to unblock the client by calling ```RedisModule_SignalKeyAsReady```. However this is not working if the call is performed inside the callback of a timer.\r\nThe following code reproduces the issue. Note that for RedisModule_SignalKeyAsReady to work at all, the key we are signalling must exist before we call it as reported here (https://github.com/redis/redis/issues/7878)\r\n\r\n```c\r\n#include \"redismodule.h\"\r\n#include <stdlib.h>\r\n\r\nint BlockedReplyCallback(RedisModuleCtx *ctx, RedisModuleString **argv, int argc)  {\r\n    RedisModule_Log(ctx, \"warning\", \"Reply callback!\");\r\n    Redi"
+            },
+            {
+              "issue": 5305,
+              "source_url": "https://github.com/redis/redis/issues/5305",
+              "field": "body",
+              "start": 186,
+              "end": 836,
+              "excerpt": "But we forget another important problem, when we process the unblocked clients, we just call `processInputBuffer` but forgot `replicationFeedSlavesFromMasterStream`:\r\n\r\n```c\r\nvoid processUnblockedClients(void) {\r\n    listNode *ln;\r\n    client *c;\r\n\r\n    while (listLength(server.unblocked_clients)) {\r\n        ln = listFirst(server.unblocked_clients);\r\n        serverAssert(ln != NULL);\r\n        c = ln->value;\r\n        listDelNode(server.unblocked_clients,ln);\r\n        c->flags &= ~CLIENT_UNBLOCKED;\r\n\r\n        /* Process remaining data in the input buffer, unless the client\r\n         * is blocked again. Actually processInputBuffer() checks that "
+            }
+          ]
         },
         {
           "candidate": 7704,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#7704 fails writing to a CLI test pipe. The seed uses a C module timer and ready-key notification to unblock a client.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7880,
+              "source_url": "https://github.com/redis/redis/issues/7880",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "When using ```RedisModule_BlockClientOnKeys``` it should be possible to unblock the client by calling ```RedisModule_SignalKeyAsReady```. However this is not working if the call is performed inside the callback of a timer.\r\nThe following code reproduces the issue. Note that for RedisModule_SignalKeyAsReady to work at all, the key we are signalling must exist before we call it as reported here (https://github.com/redis/redis/issues/7878)\r\n\r\n```c\r\n#include \"redismodule.h\"\r\n#include <stdlib.h>\r\n\r\nint BlockedReplyCallback(RedisModuleCtx *ctx, RedisModuleString **argv, int argc)  {\r\n    RedisModule_Log(ctx, \"warning\", \"Reply callback!\");\r\n    Redi"
+            },
+            {
+              "issue": 7704,
+              "source_url": "https://github.com/redis/redis/issues/7704",
+              "field": "body",
+              "start": 76702,
+              "end": 77352,
+              "excerpt": "broken pipe.\r\nerror writing \"file70\": broken pipe\r\n    while executing\r\n\"$client set large-key [string repeat \"x\" 20000]\"\r\n    (\"uplevel\" body line 13)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n  "
+            }
+          ]
         },
         {
           "candidate": 7878,
-          "relationship": "unreviewed",
-          "reason": "",
+          "relationship": "shared_symptoms",
+          "reason": "Both report that SignalKeyAsReady fails to produce a reply. The seed creates the key using RPUSH inside a timer and explicitly distinguishes the earlier missing-key case. Without implementation or fix evidence, a common cause is not established.",
           "evidence": [
             {
               "from": 7880,
@@ -6272,13 +6752,51 @@
               "kind": "report_text_reference",
               "source_url": "https://github.com/redis/redis/issues/7880"
             }
+          ],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7880,
+              "source_url": "https://github.com/redis/redis/issues/7880",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "When using ```RedisModule_BlockClientOnKeys``` it should be possible to unblock the client by calling ```RedisModule_SignalKeyAsReady```. However this is not working if the call is performed inside the callback of a timer.\r\nThe following code reproduces the issue. Note that for RedisModule_SignalKeyAsReady to work at all, the key we are signalling must exist before we call it as reported here (https://github.com/redis/redis/issues/7878)\r\n\r\n```c\r\n#include \"redismodule.h\"\r\n#include <stdlib.h>\r\n\r\nint BlockedReplyCallback(RedisModuleCtx *ctx, RedisModuleString **argv, int argc)  {\r\n    RedisModule_Log(ctx, \"warning\", \"Reply callback!\");\r\n    Redi"
+            },
+            {
+              "issue": 7878,
+              "source_url": "https://github.com/redis/redis/issues/7878",
+              "field": "body",
+              "start": 1661,
+              "end": 2202,
+              "excerpt": "Just load the module and run the command \"bug1 123\". It will be blocked until timing out after 10 seconds despite having called ```RedisModule_SignalKeyAsReady``` directly after blocking.\r\nNote, I also tested to calling ```RedisModule_SignalKeyAsReady``` from a timer callback with the exact same result.\r\n\r\n**Expected behavior**\r\n\r\nThe ```BlockedReplyCallback``` should be called after signaling that the key is ready. \r\n\r\n**Additional information**\r\n\r\nThis is on a Mac running redis 6.0.8 and the latest redismodule.h (from yesterday).\r\n\r\n"
+            }
           ]
         },
         {
           "candidate": 7879,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#7879 unblocks the client but cannot obtain private data in its timeout callback. The seed concerns a ready-key reply callback that never runs after a timer.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 7880,
+              "source_url": "https://github.com/redis/redis/issues/7880",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "When using ```RedisModule_BlockClientOnKeys``` it should be possible to unblock the client by calling ```RedisModule_SignalKeyAsReady```. However this is not working if the call is performed inside the callback of a timer.\r\nThe following code reproduces the issue. Note that for RedisModule_SignalKeyAsReady to work at all, the key we are signalling must exist before we call it as reported here (https://github.com/redis/redis/issues/7878)\r\n\r\n```c\r\n#include \"redismodule.h\"\r\n#include <stdlib.h>\r\n\r\nint BlockedReplyCallback(RedisModuleCtx *ctx, RedisModuleString **argv, int argc)  {\r\n    RedisModule_Log(ctx, \"warning\", \"Reply callback!\");\r\n    Redi"
+            },
+            {
+              "issue": 7879,
+              "source_url": "https://github.com/redis/redis/issues/7879",
+              "field": "body",
+              "start": 1383,
+              "end": 1797,
+              "excerpt": "There is no privdata argument in the signature, so that must be a mismatch with the documentation. But the biggest problem is that if you try to get the privdata with \r\n```zig\r\n    const pData: *ReplyData = @ptrCast(*ReplyData, RedisModule_GetBlockedClientPrivateData.?(ctx));\r\n``` \r\npData will always be NULL. Therefore it becomes impossible to access the privdata in this scenario.\r\n\r\nI am missing something?\r\n\r\n"
+            }
+          ]
         }
       ]
     },
@@ -6286,18 +6804,37 @@
       "seed": 8828,
       "query": "make fails ubuntu tests unit networking tcl ready testing ziplist list set type restore lpos linkedlist blmove left right existing key blpop",
       "older_candidates": 202,
-      "reviewer": "",
+      "reviewer": "Codex (AI-assisted evidence review; not independently human-verified)",
       "pairs": [
         {
           "candidate": 5623,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#5623 has an external test port overwritten. The seed gets OK when CONFIG SET bind should reject an address; its failure is an address-validation assertion.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 8828,
+              "source_url": "https://github.com/redis/redis/issues/8828",
+              "field": "body",
+              "start": 89,
+              "end": 739,
+              "excerpt": "CONFIG SET bind address in tests/unit/networking.tcl\r\nExpected 'OK' to match '*Failed to bind to specified addresses*' (context: type eval line 4 cmd {assert_match {*Failed to bind to specified addresses*} $e} proc ::start_server)\r\n```\r\n\r\nI tried to track down the issue and running just the failed test, but the output didn't help me either.\r\n\r\n**To reproduce**\r\n\r\n```\r\nwget http://download.redis.io/redis-stable.tar.gz\r\ntar xvzf redis-stable.tar.gz\r\ncd redis-stable\r\nmake test\r\n\r\n```\r\n\r\n**Expected behavior**\r\n\r\n`make test` does not fail\r\n\r\n**Additional information**\r\n\r\nUsing Ubuntu 18.04. I have some servers where it works, but one server always"
+            },
+            {
+              "issue": 5623,
+              "source_url": "https://github.com/redis/redis/issues/5623",
+              "field": "body",
+              "start": 1092,
+              "end": 1666,
+              "excerpt": "## reason \r\nthe actual port program tries to connect is 12445,  read the code around, we can find the port is added by 100, and passed to the client process. \r\n\r\nthis line, the {*}$::argv definitely should be moved to the last of the line, or it will be overwritten.\r\n\r\n## related\r\nI found someone asked this question on stackoverflow.  https://stackoverflow.com/questions/10390008/using-external-redis-server-for-testing-tcl-scripts?rq=1\r\nIt is unbelievable that in such a popular open-source project, there is no one who ever successfully run\r\nunitttests in external mode."
+            }
+          ]
         },
         {
           "candidate": 5998,
-          "relationship": "unreviewed",
-          "reason": "",
+          "relationship": "unrelated",
+          "reason": "#5998 is present in a passing ACL regression-test line. The reported failure is CONFIG SET bind returning OK, not the ACL memory leak.",
           "evidence": [
             {
               "from": 8828,
@@ -6305,31 +6842,151 @@
               "kind": "report_text_reference",
               "source_url": "https://github.com/redis/redis/issues/8828"
             }
+          ],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 8828,
+              "source_url": "https://github.com/redis/redis/issues/8828",
+              "field": "body",
+              "start": 89,
+              "end": 739,
+              "excerpt": "CONFIG SET bind address in tests/unit/networking.tcl\r\nExpected 'OK' to match '*Failed to bind to specified addresses*' (context: type eval line 4 cmd {assert_match {*Failed to bind to specified addresses*} $e} proc ::start_server)\r\n```\r\n\r\nI tried to track down the issue and running just the failed test, but the output didn't help me either.\r\n\r\n**To reproduce**\r\n\r\n```\r\nwget http://download.redis.io/redis-stable.tar.gz\r\ntar xvzf redis-stable.tar.gz\r\ncd redis-stable\r\nmake test\r\n\r\n```\r\n\r\n**Expected behavior**\r\n\r\n`make test` does not fail\r\n\r\n**Additional information**\r\n\r\nUsing Ubuntu 18.04. I have some servers where it works, but one server always"
+            },
+            {
+              "issue": 5998,
+              "source_url": "https://github.com/redis/redis/issues/5998",
+              "field": "body",
+              "start": 0,
+              "end": 484,
+              "excerpt": "The sds strings pointed by u->allowed_subcommands[id] should  be first released before releasing u->allowd_subcommands[id].\r\n```C\r\nvoid ACLResetSubcommandsForCommand(user *u, unsigned long id) {\r\n    if (u->allowed_subcommands && u->allowed_subcommands[id]) {\r\n\tfor (int i = 0; u->allowed_subcommands[id][i]; i ++)    // release sds first!\r\n\t\tsdsfree(u->allowed_subcommands[id][i];\r\n        zfree(u->allowed_subcommands[id]);\r\n        u->allowed_subcommands[id] = NULL;\r\n    }\r\n}\r\n```"
+            }
+          ]
+        },
+        {
+          "candidate": 7540,
+          "evidence": [],
+          "selection": "additional_contrast_pair",
+          "relationship": "unrelated",
+          "reason": "Both fail make test, but #7540 rejects arguments to Tcl close in the CLI suite; the seed receives an unexpected OK from CONFIG SET bind.",
+          "review_evidence": [
+            {
+              "issue": 8828,
+              "source_url": "https://github.com/redis/redis/issues/8828",
+              "field": "body",
+              "start": 89,
+              "end": 739,
+              "excerpt": "CONFIG SET bind address in tests/unit/networking.tcl\r\nExpected 'OK' to match '*Failed to bind to specified addresses*' (context: type eval line 4 cmd {assert_match {*Failed to bind to specified addresses*} $e} proc ::start_server)\r\n```\r\n\r\nI tried to track down the issue and running just the failed test, but the output didn't help me either.\r\n\r\n**To reproduce**\r\n\r\n```\r\nwget http://download.redis.io/redis-stable.tar.gz\r\ntar xvzf redis-stable.tar.gz\r\ncd redis-stable\r\nmake test\r\n\r\n```\r\n\r\n**Expected behavior**\r\n\r\n`make test` does not fail\r\n\r\n**Additional information**\r\n\r\nUsing Ubuntu 18.04. I have some servers where it works, but one server always"
+            },
+            {
+              "issue": 7540,
+              "source_url": "https://github.com/redis/redis/issues/7540",
+              "field": "body",
+              "start": 61,
+              "end": 711,
+              "excerpt": "[exception]: Executing test client: wrong # args: should be \"close channelId\".\r\nwrong # args: should be \"close channelId\"\r\n    while executing\r\n\"close $fd write\"\r\n    (\"uplevel\" body line 20)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n "
+            }
           ]
         },
         {
           "candidate": 7657,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#7657 fails in exec tail while reading replication logs. The seed fails a CONFIG SET bind assertion in networking.tcl.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 8828,
+              "source_url": "https://github.com/redis/redis/issues/8828",
+              "field": "body",
+              "start": 89,
+              "end": 739,
+              "excerpt": "CONFIG SET bind address in tests/unit/networking.tcl\r\nExpected 'OK' to match '*Failed to bind to specified addresses*' (context: type eval line 4 cmd {assert_match {*Failed to bind to specified addresses*} $e} proc ::start_server)\r\n```\r\n\r\nI tried to track down the issue and running just the failed test, but the output didn't help me either.\r\n\r\n**To reproduce**\r\n\r\n```\r\nwget http://download.redis.io/redis-stable.tar.gz\r\ntar xvzf redis-stable.tar.gz\r\ncd redis-stable\r\nmake test\r\n\r\n```\r\n\r\n**Expected behavior**\r\n\r\n`make test` does not fail\r\n\r\n**Additional information**\r\n\r\nUsing Ubuntu 18.04. I have some servers where it works, but one server always"
+            },
+            {
+              "issue": 7657,
+              "source_url": "https://github.com/redis/redis/issues/7657",
+              "field": "body",
+              "start": 2403,
+              "end": 3053,
+              "excerpt": "[exception]: Executing test client: tail: cannot open '+31' for reading: No such file or directory.\r\ntail: cannot open '+31' for reading: No such file or directory\r\n    while executing\r\n\"exec tail +$from_line < $stdout\"\r\n    (procedure \"wait_for_log_message\" line 5)\r\n    invoked from within\r\n\"wait_for_log_message -1 \"*Loading DB in memory*\" $loglines 2000 1\"\r\n    (\"uplevel\" body line 43)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n    invoked from within\r\n\"start_server {} {\r\n            set master [srv 0 client]\r\n            set master_host [srv 0 host]\r\n            set master_port [srv 0 port]\r\n\r\n    "
+            }
+          ]
         },
         {
           "candidate": 7662,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#7662 identifies tail treating +31 as a file. The seed concerns acceptance of an address that its networking test expects to reject.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 8828,
+              "source_url": "https://github.com/redis/redis/issues/8828",
+              "field": "body",
+              "start": 89,
+              "end": 739,
+              "excerpt": "CONFIG SET bind address in tests/unit/networking.tcl\r\nExpected 'OK' to match '*Failed to bind to specified addresses*' (context: type eval line 4 cmd {assert_match {*Failed to bind to specified addresses*} $e} proc ::start_server)\r\n```\r\n\r\nI tried to track down the issue and running just the failed test, but the output didn't help me either.\r\n\r\n**To reproduce**\r\n\r\n```\r\nwget http://download.redis.io/redis-stable.tar.gz\r\ntar xvzf redis-stable.tar.gz\r\ncd redis-stable\r\nmake test\r\n\r\n```\r\n\r\n**Expected behavior**\r\n\r\n`make test` does not fail\r\n\r\n**Additional information**\r\n\r\nUsing Ubuntu 18.04. I have some servers where it works, but one server always"
+            },
+            {
+              "issue": 7662,
+              "source_url": "https://github.com/redis/redis/issues/7662",
+              "field": "body",
+              "start": 558,
+              "end": 1208,
+              "excerpt": "[exception]: Executing test client: tail: cannot open '+31' for reading: No such file or directory.\r\ntail: cannot open '+31' for reading: No such file or directory\r\n    while executing\r\n\"exec tail +$from_line < $stdout\"\r\n    (procedure \"wait_for_log_message\" line 5)\r\n    invoked from within\r\n\"wait_for_log_message -1 \"*Loading DB in memory*\" $loglines 2000 1\"\r\n    (\"uplevel\" body line 43)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n    invoked from within\r\n\"start_server {} {\r\n            set master [srv 0 client]\r\n            set master_host [srv 0 host]\r\n            set master_port [srv 0 port]\r\n\r\n    "
+            }
+          ]
         },
         {
           "candidate": 7704,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "Both are Ubuntu test runs, but #7704 fails with a CLI broken pipe and the seed fails the CONFIG SET bind assertion. Shared logs are not shared failure evidence.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 8828,
+              "source_url": "https://github.com/redis/redis/issues/8828",
+              "field": "body",
+              "start": 89,
+              "end": 739,
+              "excerpt": "CONFIG SET bind address in tests/unit/networking.tcl\r\nExpected 'OK' to match '*Failed to bind to specified addresses*' (context: type eval line 4 cmd {assert_match {*Failed to bind to specified addresses*} $e} proc ::start_server)\r\n```\r\n\r\nI tried to track down the issue and running just the failed test, but the output didn't help me either.\r\n\r\n**To reproduce**\r\n\r\n```\r\nwget http://download.redis.io/redis-stable.tar.gz\r\ntar xvzf redis-stable.tar.gz\r\ncd redis-stable\r\nmake test\r\n\r\n```\r\n\r\n**Expected behavior**\r\n\r\n`make test` does not fail\r\n\r\n**Additional information**\r\n\r\nUsing Ubuntu 18.04. I have some servers where it works, but one server always"
+            },
+            {
+              "issue": 7704,
+              "source_url": "https://github.com/redis/redis/issues/7704",
+              "field": "body",
+              "start": 76702,
+              "end": 77352,
+              "excerpt": "broken pipe.\r\nerror writing \"file70\": broken pipe\r\n    while executing\r\n\"$client set large-key [string repeat \"x\" 20000]\"\r\n    (\"uplevel\" body line 13)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n  "
+            }
+          ]
         },
         {
           "candidate": 8530,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#8530 concerns the process title remaining wrong on Alpine. The seed concerns CONFIG SET bind accepting an address on Ubuntu.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 8828,
+              "source_url": "https://github.com/redis/redis/issues/8828",
+              "field": "body",
+              "start": 89,
+              "end": 739,
+              "excerpt": "CONFIG SET bind address in tests/unit/networking.tcl\r\nExpected 'OK' to match '*Failed to bind to specified addresses*' (context: type eval line 4 cmd {assert_match {*Failed to bind to specified addresses*} $e} proc ::start_server)\r\n```\r\n\r\nI tried to track down the issue and running just the failed test, but the output didn't help me either.\r\n\r\n**To reproduce**\r\n\r\n```\r\nwget http://download.redis.io/redis-stable.tar.gz\r\ntar xvzf redis-stable.tar.gz\r\ncd redis-stable\r\nmake test\r\n\r\n```\r\n\r\n**Expected behavior**\r\n\r\n`make test` does not fail\r\n\r\n**Additional information**\r\n\r\nUsing Ubuntu 18.04. I have some servers where it works, but one server always"
+            },
+            {
+              "issue": 8530,
+              "source_url": "https://github.com/redis/redis/issues/8530",
+              "field": "body",
+              "start": 90,
+              "end": 740,
+              "excerpt": "Unfortunately the newly introduced \"Process title set as expected\" test fails.\r\n\r\n```sh\r\n[ok]: Test RDB stream encoding - sanitize dump\r\n[err]: Process title set as expected in tests/unit/other.tcl\r\nExpected 'TEST' to be equal to 'src/redis-server./tests/tmp/redis.conf.1107.10' (context: type eval line 10 cmd {assert_equal \"TEST\" [lindex $cmdline 0]} proc ::test)\r\n[18/62 done]: unit/other (21 seconds)\r\nTesting integration/corrupt-dump\r\n[ok]: Server should not start if RDB file can't be open\r\n```\r\n\r\nLog from CI https://gitlab.alpinelinux.org/TBK/aports/-/jobs/330424#L1433\r\n\r\n**To reproduce**\r\n\r\n1. setup dabuild (https://gitlab.alpinelinux.org/"
+            }
+          ]
         }
       ]
     },
@@ -6337,30 +6994,112 @@
       "seed": 10198,
       "query": "xautoclaim returns nil old messages pel integer xxxx x12 pending aivencloud com edit xe5 x10 xe7 still xread message",
       "older_candidates": 269,
-      "reviewer": "",
+      "reviewer": "Codex (AI-assisted evidence review; not independently human-verified)",
       "pairs": [
         {
+          "candidate": 5305,
+          "evidence": [],
+          "selection": "additional_contrast_pair",
+          "relationship": "unrelated",
+          "reason": "Both use the word stream, but #5305 concerns a replication command stream losing forwarded bytes, whereas the seed concerns pending entries in the Redis Streams data type.",
+          "review_evidence": [
+            {
+              "issue": 10198,
+              "source_url": "https://github.com/redis/redis/issues/10198",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "Calling `XAUTOCLAIM` in some instances will return `nil` but still register the pending messages. ~~When I call it with `JUSTID` and use `XREAD`, the message still exists.~~\r\n\r\n*Edit: misread the message ID, it does not match when using XREAD.*\r\n\r\n**To reproduce**\r\n\r\nI'm running in to a similar issue with `XAUTOCLAIM` with Redis 2.6.2 on Aiven.\r\n\r\nWhen we auto claim really old messages, we receive nils:\r\n```\r\nXXXX.aivencloud.com:23033> xautoclaim XXXX XXXX test 75000 0-0 COUNT 16\r\n1) \"1641894502791-3\"\r\n2)  1) (nil)\r\n    2) (nil)\r\n    3) (nil)\r\n    4) (nil)\r\n    5) (nil)\r\n    6) (nil)\r\n    7) (nil)\r\n    8) (nil)\r\n    9) (nil)\r\n   10) (nil)\r\n  "
+            },
+            {
+              "issue": 5305,
+              "source_url": "https://github.com/redis/redis/issues/5305",
+              "field": "body",
+              "start": 186,
+              "end": 836,
+              "excerpt": "But we forget another important problem, when we process the unblocked clients, we just call `processInputBuffer` but forgot `replicationFeedSlavesFromMasterStream`:\r\n\r\n```c\r\nvoid processUnblockedClients(void) {\r\n    listNode *ln;\r\n    client *c;\r\n\r\n    while (listLength(server.unblocked_clients)) {\r\n        ln = listFirst(server.unblocked_clients);\r\n        serverAssert(ln != NULL);\r\n        c = ln->value;\r\n        listDelNode(server.unblocked_clients,ln);\r\n        c->flags &= ~CLIENT_UNBLOCKED;\r\n\r\n        /* Process remaining data in the input buffer, unless the client\r\n         * is blocked again. Actually processInputBuffer() checks that "
+            }
+          ]
+        },
+        {
           "candidate": 7704,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "The seed concerns missing payloads for pending stream messages. #7704 is a broken pipe in the CLI integration test; its passing stream-test output does not connect the failures.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 10198,
+              "source_url": "https://github.com/redis/redis/issues/10198",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "Calling `XAUTOCLAIM` in some instances will return `nil` but still register the pending messages. ~~When I call it with `JUSTID` and use `XREAD`, the message still exists.~~\r\n\r\n*Edit: misread the message ID, it does not match when using XREAD.*\r\n\r\n**To reproduce**\r\n\r\nI'm running in to a similar issue with `XAUTOCLAIM` with Redis 2.6.2 on Aiven.\r\n\r\nWhen we auto claim really old messages, we receive nils:\r\n```\r\nXXXX.aivencloud.com:23033> xautoclaim XXXX XXXX test 75000 0-0 COUNT 16\r\n1) \"1641894502791-3\"\r\n2)  1) (nil)\r\n    2) (nil)\r\n    3) (nil)\r\n    4) (nil)\r\n    5) (nil)\r\n    6) (nil)\r\n    7) (nil)\r\n    8) (nil)\r\n    9) (nil)\r\n   10) (nil)\r\n  "
+            },
+            {
+              "issue": 7704,
+              "source_url": "https://github.com/redis/redis/issues/7704",
+              "field": "body",
+              "start": 76702,
+              "end": 77352,
+              "excerpt": "broken pipe.\r\nerror writing \"file70\": broken pipe\r\n    while executing\r\n\"$client set large-key [string repeat \"x\" 20000]\"\r\n    (\"uplevel\" body line 13)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n  "
+            }
+          ]
         },
         {
           "candidate": 7986,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "Both mention messages, but #7986 delivers Pub/Sub messages while PUBLISH reports a zero subscriber count. The seed concerns nil payloads when claiming pending stream entries.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 10198,
+              "source_url": "https://github.com/redis/redis/issues/10198",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "Calling `XAUTOCLAIM` in some instances will return `nil` but still register the pending messages. ~~When I call it with `JUSTID` and use `XREAD`, the message still exists.~~\r\n\r\n*Edit: misread the message ID, it does not match when using XREAD.*\r\n\r\n**To reproduce**\r\n\r\nI'm running in to a similar issue with `XAUTOCLAIM` with Redis 2.6.2 on Aiven.\r\n\r\nWhen we auto claim really old messages, we receive nils:\r\n```\r\nXXXX.aivencloud.com:23033> xautoclaim XXXX XXXX test 75000 0-0 COUNT 16\r\n1) \"1641894502791-3\"\r\n2)  1) (nil)\r\n    2) (nil)\r\n    3) (nil)\r\n    4) (nil)\r\n    5) (nil)\r\n    6) (nil)\r\n    7) (nil)\r\n    8) (nil)\r\n    9) (nil)\r\n   10) (nil)\r\n  "
+            },
+            {
+              "issue": 7986,
+              "source_url": "https://github.com/redis/redis/issues/7986",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "execute PUBLISH always return 0 \r\n\r\n**To reproduce**\r\n\r\n1. subscribe on node1\r\n```bash\r\n127.0.0.1:6380> SUBSCRIBE test\r\nReading messages... (press Ctrl-C to quit)\r\n1) \"subscribe\"\r\n2) \"test\"\r\n3) (integer) 1\r\n```\r\n2. publish on node2\r\n```bash\r\n127.0.0.1:6381> PUBLISH test 123\r\n(integer) 0\r\n```\r\n3. node1 received message\r\n```bash\r\n127.0.0.1:6380> SUBSCRIBE test\r\nReading messages... (press Ctrl-C to quit)\r\n1) \"subscribe\"\r\n2) \"test\"\r\n3) (integer) 1\r\n1) \"message\"\r\n2) \"test\"\r\n3) \"123\"\r\n```\r\n\r\n\r\n**Expected behavior**\r\n\r\nPUBLISH return 1.\r\n\r\n```bash\r\n127.0.0.1:6381> PUBLISH test 123\r\n(integer) 1\r\n```\r\n\r\n**Additional information**\r\ninfo\r\n\r\n```text\r\n127"
+            }
+          ]
         },
         {
           "candidate": 8828,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#8828 fails CONFIG SET bind address validation. The seed concerns pending stream entries and nil XAUTOCLAIM results.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 10198,
+              "source_url": "https://github.com/redis/redis/issues/10198",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "Calling `XAUTOCLAIM` in some instances will return `nil` but still register the pending messages. ~~When I call it with `JUSTID` and use `XREAD`, the message still exists.~~\r\n\r\n*Edit: misread the message ID, it does not match when using XREAD.*\r\n\r\n**To reproduce**\r\n\r\nI'm running in to a similar issue with `XAUTOCLAIM` with Redis 2.6.2 on Aiven.\r\n\r\nWhen we auto claim really old messages, we receive nils:\r\n```\r\nXXXX.aivencloud.com:23033> xautoclaim XXXX XXXX test 75000 0-0 COUNT 16\r\n1) \"1641894502791-3\"\r\n2)  1) (nil)\r\n    2) (nil)\r\n    3) (nil)\r\n    4) (nil)\r\n    5) (nil)\r\n    6) (nil)\r\n    7) (nil)\r\n    8) (nil)\r\n    9) (nil)\r\n   10) (nil)\r\n  "
+            },
+            {
+              "issue": 8828,
+              "source_url": "https://github.com/redis/redis/issues/8828",
+              "field": "body",
+              "start": 89,
+              "end": 739,
+              "excerpt": "CONFIG SET bind address in tests/unit/networking.tcl\r\nExpected 'OK' to match '*Failed to bind to specified addresses*' (context: type eval line 4 cmd {assert_match {*Failed to bind to specified addresses*} $e} proc ::start_server)\r\n```\r\n\r\nI tried to track down the issue and running just the failed test, but the output didn't help me either.\r\n\r\n**To reproduce**\r\n\r\n```\r\nwget http://download.redis.io/redis-stable.tar.gz\r\ntar xvzf redis-stable.tar.gz\r\ncd redis-stable\r\nmake test\r\n\r\n```\r\n\r\n**Expected behavior**\r\n\r\n`make test` does not fail\r\n\r\n**Additional information**\r\n\r\nUsing Ubuntu 18.04. I have some servers where it works, but one server always"
+            }
+          ]
         },
         {
           "candidate": 8924,
-          "relationship": "unreviewed",
-          "reason": "",
+          "relationship": "shared_symptoms",
+          "reason": "Both report that claiming a pending stream message returns nil. #8924 lacks a reproducer and the seed corrects its earlier claim that XREAD found the same message. The frozen text does not establish a shared deletion/trimming cause or a prior effective fix.",
           "evidence": [
             {
               "from": 10198,
@@ -6368,13 +7107,51 @@
               "kind": "report_text_reference",
               "source_url": "https://github.com/redis/redis/issues/10198"
             }
+          ],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 10198,
+              "source_url": "https://github.com/redis/redis/issues/10198",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "Calling `XAUTOCLAIM` in some instances will return `nil` but still register the pending messages. ~~When I call it with `JUSTID` and use `XREAD`, the message still exists.~~\r\n\r\n*Edit: misread the message ID, it does not match when using XREAD.*\r\n\r\n**To reproduce**\r\n\r\nI'm running in to a similar issue with `XAUTOCLAIM` with Redis 2.6.2 on Aiven.\r\n\r\nWhen we auto claim really old messages, we receive nils:\r\n```\r\nXXXX.aivencloud.com:23033> xautoclaim XXXX XXXX test 75000 0-0 COUNT 16\r\n1) \"1641894502791-3\"\r\n2)  1) (nil)\r\n    2) (nil)\r\n    3) (nil)\r\n    4) (nil)\r\n    5) (nil)\r\n    6) (nil)\r\n    7) (nil)\r\n    8) (nil)\r\n    9) (nil)\r\n   10) (nil)\r\n  "
+            },
+            {
+              "issue": 8924,
+              "source_url": "https://github.com/redis/redis/issues/8924",
+              "field": "body",
+              "start": 441,
+              "end": 840,
+              "excerpt": "Sadly I do not know :shrug:. We are running redis on aws elasticache, working fine 99.9% of the time but sometimes this happens and it's impossible to access the message.\r\n\r\n### Expected behavior\r\n\r\nThe message to be returned.\r\n\r\n### Additional information\r\n\r\nI spent hours trying to understand this and I'm nearly desperate, i have not idea about what to do and i do not want to drop redis :cry: \r\n"
+            }
           ]
         },
         {
           "candidate": 9160,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#9160 concerns incorrect sorted-set scores from ZRANDMEMBER with count 1. The seed concerns missing payloads in stream consumer-group claims.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 10198,
+              "source_url": "https://github.com/redis/redis/issues/10198",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "Calling `XAUTOCLAIM` in some instances will return `nil` but still register the pending messages. ~~When I call it with `JUSTID` and use `XREAD`, the message still exists.~~\r\n\r\n*Edit: misread the message ID, it does not match when using XREAD.*\r\n\r\n**To reproduce**\r\n\r\nI'm running in to a similar issue with `XAUTOCLAIM` with Redis 2.6.2 on Aiven.\r\n\r\nWhen we auto claim really old messages, we receive nils:\r\n```\r\nXXXX.aivencloud.com:23033> xautoclaim XXXX XXXX test 75000 0-0 COUNT 16\r\n1) \"1641894502791-3\"\r\n2)  1) (nil)\r\n    2) (nil)\r\n    3) (nil)\r\n    4) (nil)\r\n    5) (nil)\r\n    6) (nil)\r\n    7) (nil)\r\n    8) (nil)\r\n    9) (nil)\r\n   10) (nil)\r\n  "
+            },
+            {
+              "issue": 9160,
+              "source_url": "https://github.com/redis/redis/issues/9160",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "`ZRANDMEMBER` returns an invalid score when requesting a `COUNT` of `1`. Increasing the count to `2` lets the bug disappear.\r\n\r\n**To reproduce**\r\n\r\nRedis version 6.2.4.\r\n\r\nReproduce with:\r\n\r\nPrepare:\r\n\r\n```\r\n\"ZADD\" \"\\xac\\xed\\x00\\x05t\\x00$19259914-acda-4fe1-93ae-e2aa4495838e\" \"1.9\" \"\\xac\\xed\\x00\\x05sr\\x00%org.springframework.data.redis.Person\\x01I\\x199\\xf2\\xd4>m\\x02\\x00\\x04L\\x00\\aaddresst\\x00(Lorg/springframework/data/redis/Address;L\\x00\\x03aget\\x00\\x13Ljava/lang/Integer;L\\x00\\tfirstNamet\\x00\\x12Ljava/lang/String;L\\x00\\blastNameq\\x00~\\x00\\x03xpsr\\x00&org.springframework.data.redis.AddressDU\\xb9?\\x9d\\x9b\\x85{\\x02\\x00\\x02L\\x00\\x06numberq\\x00~\\x0"
+            }
+          ]
         }
       ]
     },
@@ -6382,42 +7159,162 @@
       "seed": 10950,
       "query": "ubuntu gcc active defrag failed ready frag 49mok server memefficiency max latency make starting unit memory efficiency values range",
       "older_candidates": 340,
-      "reviewer": "",
+      "reviewer": "Codex (AI-assisted evidence review; not independently human-verified)",
       "pairs": [
         {
           "candidate": 7704,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#7704 fails a CLI pipe write. The seed fails an active-defrag maximum-latency assertion in memefficiency.tcl.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 10950,
+              "source_url": "https://github.com/redis/redis/issues/10950",
+              "field": "body",
+              "start": 775,
+              "end": 1425,
+              "excerpt": "Expected 72 <= 30 (context: type eval line 113 cmd {assert {$max_latency <= 30}} proc ::test)\r\nCleanup: may take some time... OK\r\nmake[1]: *** [Makefile:427: test] Error 1\r\nmake[1]: Leaving directory '/opt/redis-stable/src'\r\nmake: *** [Makefile:6: test] Error 2\r\n```\r\n\r\n**To reproduce**\r\n\r\n`make test`\r\n\r\n**Expected behavior**\r\n\r\n```\r\n\\o/ All tests passed without errors!\r\n```\r\n\r\n\r\n**Additional information**\r\n\r\nI have noticed that in a similar issue #10053 reported was asked to execute the following `./runtest --single unit/memefficiency --verbose` output included below.\r\n\r\n```\r\nCleanup: may take some time... OK\r\nStarting test server at port 210"
+            },
+            {
+              "issue": 7704,
+              "source_url": "https://github.com/redis/redis/issues/7704",
+              "field": "body",
+              "start": 76702,
+              "end": 77352,
+              "excerpt": "broken pipe.\r\nerror writing \"file70\": broken pipe\r\n    while executing\r\n\"$client set large-key [string repeat \"x\" 20000]\"\r\n    (\"uplevel\" body line 13)\r\n    invoked from within\r\n\"uplevel 1 $code\"\r\n    (procedure \"test\" line 47)\r\n    invoked from within\r\n\"test \"Non-interactive non-TTY CLI: $name\" $code\"\r\n    (procedure \"test_nontty_cli\" line 2)\r\n    invoked from within\r\n\"test_nontty_cli \"Piping raw protocol\" {\r\n        set fd [open_cli \"--pipe\"]\r\n        fconfigure $fd -blocking true\r\n\r\n        # Create a new deferring cli...\"\r\n    (\"uplevel\" body line 259)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n  "
+            }
+          ]
         },
         {
           "candidate": 8351,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#8351 aborts during startup on an ARM64 Kubernetes worker. The seed starts normally and fails an active-defrag latency assertion on Ubuntu.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 10950,
+              "source_url": "https://github.com/redis/redis/issues/10950",
+              "field": "body",
+              "start": 775,
+              "end": 1425,
+              "excerpt": "Expected 72 <= 30 (context: type eval line 113 cmd {assert {$max_latency <= 30}} proc ::test)\r\nCleanup: may take some time... OK\r\nmake[1]: *** [Makefile:427: test] Error 1\r\nmake[1]: Leaving directory '/opt/redis-stable/src'\r\nmake: *** [Makefile:6: test] Error 2\r\n```\r\n\r\n**To reproduce**\r\n\r\n`make test`\r\n\r\n**Expected behavior**\r\n\r\n```\r\n\\o/ All tests passed without errors!\r\n```\r\n\r\n\r\n**Additional information**\r\n\r\nI have noticed that in a similar issue #10053 reported was asked to execute the following `./runtest --single unit/memefficiency --verbose` output included below.\r\n\r\n```\r\nCleanup: may take some time... OK\r\nStarting test server at port 210"
+            },
+            {
+              "issue": 8351,
+              "source_url": "https://github.com/redis/redis/issues/8351",
+              "field": "body",
+              "start": 1947,
+              "end": 2597,
+              "excerpt": "=== ASSERTION FAILED ===\r\n1:M 17 Jan 2021 20:34:14.013 # ==> server.c:5239 '!ret' is not true\r\n\r\n------ STACK TRACE ------\r\n\r\nBacktrace:\r\nredis-server *:6379(linuxMadvFreeForkBugCheck+0x2e0)[0x555f99caa0]\r\nredis-server *:6379(main+0x3ac)[0x555f98d924]\r\n/lib/aarch64-linux-gnu/libc.so.6(__libc_start_main+0xe4)[0x7fa836dd24]\r\nredis-server *:6379(+0x42cd0)[0x555f98dcd0]\r\n\r\n------ INFO OUTPUT ------\r\n# Server\r\nredis_version:6.1.241\r\nredis_git_sha1:00000000\r\nredis_git_dirty:0\r\nredis_build_id:f73a8ce7d18e1a7e\r\nredis_mode:standalone\r\nos:Linux 4.4.190-1233-rockchip-ayufan-gd3f1be0ed310 aarch64\r\narch_bits:64\r\nmultiplexing_api:epoll\r\natomicvar_api:c11-b"
+            }
+          ]
+        },
+        {
+          "candidate": 8530,
+          "evidence": [],
+          "selection": "additional_contrast_pair",
+          "relationship": "unrelated",
+          "reason": "Both report test assertions on Linux, but #8530 checks the process title and the seed checks defragmentation latency.",
+          "review_evidence": [
+            {
+              "issue": 10950,
+              "source_url": "https://github.com/redis/redis/issues/10950",
+              "field": "body",
+              "start": 775,
+              "end": 1425,
+              "excerpt": "Expected 72 <= 30 (context: type eval line 113 cmd {assert {$max_latency <= 30}} proc ::test)\r\nCleanup: may take some time... OK\r\nmake[1]: *** [Makefile:427: test] Error 1\r\nmake[1]: Leaving directory '/opt/redis-stable/src'\r\nmake: *** [Makefile:6: test] Error 2\r\n```\r\n\r\n**To reproduce**\r\n\r\n`make test`\r\n\r\n**Expected behavior**\r\n\r\n```\r\n\\o/ All tests passed without errors!\r\n```\r\n\r\n\r\n**Additional information**\r\n\r\nI have noticed that in a similar issue #10053 reported was asked to execute the following `./runtest --single unit/memefficiency --verbose` output included below.\r\n\r\n```\r\nCleanup: may take some time... OK\r\nStarting test server at port 210"
+            },
+            {
+              "issue": 8530,
+              "source_url": "https://github.com/redis/redis/issues/8530",
+              "field": "body",
+              "start": 90,
+              "end": 740,
+              "excerpt": "Unfortunately the newly introduced \"Process title set as expected\" test fails.\r\n\r\n```sh\r\n[ok]: Test RDB stream encoding - sanitize dump\r\n[err]: Process title set as expected in tests/unit/other.tcl\r\nExpected 'TEST' to be equal to 'src/redis-server./tests/tmp/redis.conf.1107.10' (context: type eval line 10 cmd {assert_equal \"TEST\" [lindex $cmdline 0]} proc ::test)\r\n[18/62 done]: unit/other (21 seconds)\r\nTesting integration/corrupt-dump\r\n[ok]: Server should not start if RDB file can't be open\r\n```\r\n\r\nLog from CI https://gitlab.alpinelinux.org/TBK/aports/-/jobs/330424#L1433\r\n\r\n**To reproduce**\r\n\r\n1. setup dabuild (https://gitlab.alpinelinux.org/"
+            }
+          ]
         },
         {
           "candidate": 8706,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "uncertain",
+          "reason": "The seed measures excess latency during active defrag; #8706 reports failovers shortly after replica defrag begins. A latency mechanism could connect them, but neither frozen report supplies the diagnosis needed to establish or exclude it.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 10950,
+              "source_url": "https://github.com/redis/redis/issues/10950",
+              "field": "body",
+              "start": 775,
+              "end": 1425,
+              "excerpt": "Expected 72 <= 30 (context: type eval line 113 cmd {assert {$max_latency <= 30}} proc ::test)\r\nCleanup: may take some time... OK\r\nmake[1]: *** [Makefile:427: test] Error 1\r\nmake[1]: Leaving directory '/opt/redis-stable/src'\r\nmake: *** [Makefile:6: test] Error 2\r\n```\r\n\r\n**To reproduce**\r\n\r\n`make test`\r\n\r\n**Expected behavior**\r\n\r\n```\r\n\\o/ All tests passed without errors!\r\n```\r\n\r\n\r\n**Additional information**\r\n\r\nI have noticed that in a similar issue #10053 reported was asked to execute the following `./runtest --single unit/memefficiency --verbose` output included below.\r\n\r\n```\r\nCleanup: may take some time... OK\r\nStarting test server at port 210"
+            },
+            {
+              "issue": 8706,
+              "source_url": "https://github.com/redis/redis/issues/8706",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "After enabling activedefrag on our Redis cluster, a few days later all 6 of the primary nodes failed over to the replicas. They failed over one at a time over about an hour or so. Each primary failed over about 3-5 seconds after an active defrag was started on its replica node. The nodes had completed successful defragmentations over the previous days with no issues. This happened on 2 of the 4 clusters we enabled activedefrag on before we disabled the feature. The clusters all have 6 primary nodes, each with one replica.\r\n\r\n**To reproduce**\r\n\r\nEnable active defrag on all nodes in a cluster and wait a while. Not sure how easily this can be re"
+            }
+          ]
         },
         {
           "candidate": 8828,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#8828 concerns CONFIG SET bind returning OK for an address expected to fail. The seed concerns defragmentation exceeding a latency threshold.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 10950,
+              "source_url": "https://github.com/redis/redis/issues/10950",
+              "field": "body",
+              "start": 775,
+              "end": 1425,
+              "excerpt": "Expected 72 <= 30 (context: type eval line 113 cmd {assert {$max_latency <= 30}} proc ::test)\r\nCleanup: may take some time... OK\r\nmake[1]: *** [Makefile:427: test] Error 1\r\nmake[1]: Leaving directory '/opt/redis-stable/src'\r\nmake: *** [Makefile:6: test] Error 2\r\n```\r\n\r\n**To reproduce**\r\n\r\n`make test`\r\n\r\n**Expected behavior**\r\n\r\n```\r\n\\o/ All tests passed without errors!\r\n```\r\n\r\n\r\n**Additional information**\r\n\r\nI have noticed that in a similar issue #10053 reported was asked to execute the following `./runtest --single unit/memefficiency --verbose` output included below.\r\n\r\n```\r\nCleanup: may take some time... OK\r\nStarting test server at port 210"
+            },
+            {
+              "issue": 8828,
+              "source_url": "https://github.com/redis/redis/issues/8828",
+              "field": "body",
+              "start": 89,
+              "end": 739,
+              "excerpt": "CONFIG SET bind address in tests/unit/networking.tcl\r\nExpected 'OK' to match '*Failed to bind to specified addresses*' (context: type eval line 4 cmd {assert_match {*Failed to bind to specified addresses*} $e} proc ::start_server)\r\n```\r\n\r\nI tried to track down the issue and running just the failed test, but the output didn't help me either.\r\n\r\n**To reproduce**\r\n\r\n```\r\nwget http://download.redis.io/redis-stable.tar.gz\r\ntar xvzf redis-stable.tar.gz\r\ncd redis-stable\r\nmake test\r\n\r\n```\r\n\r\n**Expected behavior**\r\n\r\n`make test` does not fail\r\n\r\n**Additional information**\r\n\r\nUsing Ubuntu 18.04. I have some servers where it works, but one server always"
+            }
+          ]
         },
         {
           "candidate": 10053,
-          "relationship": "unreviewed",
-          "reason": "",
+          "relationship": "shared_symptoms",
+          "reason": "Both fail the active-defrag test, but #10053 exceeds the fragmentation-ratio threshold and the seed exceeds the maximum-latency threshold. The reports do not identify a common cause or show an effective fix followed by regression.",
           "evidence": [
             {
               "from": 10950,
               "to": 10053,
               "kind": "report_text_reference",
               "source_url": "https://github.com/redis/redis/issues/10950"
+            }
+          ],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 10950,
+              "source_url": "https://github.com/redis/redis/issues/10950",
+              "field": "body",
+              "start": 775,
+              "end": 1425,
+              "excerpt": "Expected 72 <= 30 (context: type eval line 113 cmd {assert {$max_latency <= 30}} proc ::test)\r\nCleanup: may take some time... OK\r\nmake[1]: *** [Makefile:427: test] Error 1\r\nmake[1]: Leaving directory '/opt/redis-stable/src'\r\nmake: *** [Makefile:6: test] Error 2\r\n```\r\n\r\n**To reproduce**\r\n\r\n`make test`\r\n\r\n**Expected behavior**\r\n\r\n```\r\n\\o/ All tests passed without errors!\r\n```\r\n\r\n\r\n**Additional information**\r\n\r\nI have noticed that in a similar issue #10053 reported was asked to execute the following `./runtest --single unit/memefficiency --verbose` output included below.\r\n\r\n```\r\nCleanup: may take some time... OK\r\nStarting test server at port 210"
+            },
+            {
+              "issue": 10053,
+              "source_url": "https://github.com/redis/redis/issues/10053",
+              "field": "body",
+              "start": 168,
+              "end": 529,
+              "excerpt": "Expected 1.52 < 1.4 (context: type eval line 109 cmd {assert {$frag < 1.4}} proc ::test)\r\n......\r\n```\r\n\r\n**To reproduce**\r\n\r\nSteps to reproduce the behavior and/or a minimal code sample.\r\n\r\n**Expected behavior**\r\n\r\nA description of what you expected to happen.\r\n\r\n\r\n\r\n\r\n**Additional information**\r\n\r\nAny additional information that is relevant to the problem.\r\n"
             }
           ]
         }
@@ -6427,24 +7324,87 @@
       "seed": 11104,
       "query": "slot rebalancing stop due loading error cluster nodes weight master masters setslot only slots cli rebalance use command node following",
       "older_candidates": 353,
-      "reviewer": "",
+      "reviewer": "Codex (AI-assisted evidence review; not independently human-verified)",
       "pairs": [
         {
+          "candidate": 3016,
+          "evidence": [],
+          "selection": "additional_contrast_pair",
+          "relationship": "unrelated",
+          "reason": "Both discuss migration errors, but #3016 identifies memory lifetime and retry problems in variadic MIGRATE. The seed identifies SETSLOT notifications sent after a node changes role.",
+          "review_evidence": [
+            {
+              "issue": 11104,
+              "source_url": "https://github.com/redis/redis/issues/11104",
+              "field": "body",
+              "start": 856,
+              "end": 1506,
+              "excerpt": "This problem occurs because nodes that were recognized as masters at the beginning of redis-cli execution are converted to replicas as their slots become 0.\r\n\r\nWhen the node that used to be the master changes to a replica, and executes the `CLUSTER SETSLOT` command on that node, the following error occurs.\r\n\r\n- *ERR Please use SETSLOT only with masters.*\r\n\r\nHowever, during the process of becoming a replica and synchronizing with the new master, a `LOADING error` will occur for the `CLUSTER SETSLOT` command.\r\n\r\n- *LOADING Redis is loading the dataset in memory*\r\n\r\nOf course, there were patches related to this in the past.\r\n- issue: https://git"
+            },
+            {
+              "issue": 3016,
+              "source_url": "https://github.com/redis/redis/issues/3016",
+              "field": "body",
+              "start": 275,
+              "end": 925,
+              "excerpt": "First, the new lists allocated on 4603 and 4604 are not freed under all error scenarios, for example on lines 4639, 4645, 4647, 4674, leading to memory leaks. Similarly for newargv allocated on 4748 – it is not freed in the socket_err case.\n\nMore concerning, however, is the undefined behavior of migrating multiple keys where they are not all acknowledged by the receiver. In the loop on 4750, we will retry the entire command in some cases on socket errors. This is after we have potentially already queued a reply to the client with an error and potentially already deleted some of the keys from the source. If we retry (or even if we fail out) we"
+            }
+          ]
+        },
+        {
           "candidate": 5029,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "Both stop slot migration, but #5029 constructs an incorrect CLIENT/MIGRATE call through the Ruby client. The seed sends SETSLOT to nodes whose role changed during rebalance.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 11104,
+              "source_url": "https://github.com/redis/redis/issues/11104",
+              "field": "body",
+              "start": 856,
+              "end": 1506,
+              "excerpt": "This problem occurs because nodes that were recognized as masters at the beginning of redis-cli execution are converted to replicas as their slots become 0.\r\n\r\nWhen the node that used to be the master changes to a replica, and executes the `CLUSTER SETSLOT` command on that node, the following error occurs.\r\n\r\n- *ERR Please use SETSLOT only with masters.*\r\n\r\nHowever, during the process of becoming a replica and synchronizing with the new master, a `LOADING error` will occur for the `CLUSTER SETSLOT` command.\r\n\r\n- *LOADING Redis is loading the dataset in memory*\r\n\r\nOf course, there were patches related to this in the past.\r\n- issue: https://git"
+            },
+            {
+              "issue": 5029,
+              "source_url": "https://github.com/redis/redis/issues/5029",
+              "field": "body",
+              "start": 0,
+              "end": 650,
+              "excerpt": "when I use Redis-trib.rb to migrate slot using “move_slot”.\r\nI get a error \"Syntax error ,try CLIENT (LIST|KILL|GETNAME|SETNAME|PAUSE|REPLY)\"\r\n\r\nHowever ,when I migrate a no-key-slot。it  is right。\r\nno-key-slot donot do  \"source.r.client\r\n.call([\"migrate\",target.info[:host],target.info[:port],\"\",0,@timeout,:keys,*keys])\"\r\n\r\nbut Redis have not client migrate cmd。only migrate。\r\nso I delete the client .\r\ndo \"source.r.call([\"migrate\",target.info[:host],target.info[:port],\"\",0,@timeout,:keys,*keys])\" \r\nsuccess。\r\n\r\n\r\ndef move_slot(source,target,slot,o={})\r\n        o = {:pipeline => MigrateDefaultPipeline}.merge(o)\r\n\r\n        # We start marking the s"
+            }
+          ]
         },
         {
           "candidate": 6072,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#6072 shows escaped backslashes producing different key slots and CROSSSLOT errors. The seed identifies masters becoming replicas during slot migration and rejecting SETSLOT.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 11104,
+              "source_url": "https://github.com/redis/redis/issues/11104",
+              "field": "body",
+              "start": 856,
+              "end": 1506,
+              "excerpt": "This problem occurs because nodes that were recognized as masters at the beginning of redis-cli execution are converted to replicas as their slots become 0.\r\n\r\nWhen the node that used to be the master changes to a replica, and executes the `CLUSTER SETSLOT` command on that node, the following error occurs.\r\n\r\n- *ERR Please use SETSLOT only with masters.*\r\n\r\nHowever, during the process of becoming a replica and synchronizing with the new master, a `LOADING error` will occur for the `CLUSTER SETSLOT` command.\r\n\r\n- *LOADING Redis is loading the dataset in memory*\r\n\r\nOf course, there were patches related to this in the past.\r\n- issue: https://git"
+            },
+            {
+              "issue": 6072,
+              "source_url": "https://github.com/redis/redis/issues/6072",
+              "field": "body",
+              "start": 0,
+              "end": 650,
+              "excerpt": "When the key contains '\\\\' , such as  'zhk\\zhk', the rebalance process will fail and print out \r\n```\r\n>>> Performing Cluster Check (using node x.x.x.x:6379)\r\n[OK] All nodes agree about slots configuration.\r\n>>> Check for open slots...\r\n>>> Check slots coverage...\r\n[OK] All 16384 slots covered.\r\n>>> Rebalancing across 5 nodes. Total weight = 5.00\r\nMoving 2177 slots from x.x.x.x:6379 to y.y.y.y:6379\r\nNode x.x.x.x:6379 replied with error:\r\nCROSSSLOT Keys in request don't hash to the same slot\r\n```\r\nThe crc 16 value is different in noninteractive mode and interactive mode.\r\n```\r\nredis-cli cluster keyslot \"zhk\\zhk\"\r\n(integer) 10968\r\nuser@host:~$ r"
+            }
+          ]
         },
         {
           "candidate": 9223,
-          "relationship": "unreviewed",
-          "reason": "",
+          "relationship": "same_cause",
+          "reason": "Both identify a master becoming a replica after its last slot moves, so later SETSLOT commands target the wrong role. The seed says the earlier patch covered the source but missed notifications to other nodes. This supports a shared role-transition mechanism with incomplete fix coverage, not a demonstrated return after an effective fix.",
           "evidence": [
             {
               "from": 11104,
@@ -6452,19 +7412,76 @@
               "kind": "report_text_reference",
               "source_url": "https://github.com/redis/redis/issues/11104"
             }
+          ],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 11104,
+              "source_url": "https://github.com/redis/redis/issues/11104",
+              "field": "body",
+              "start": 856,
+              "end": 1506,
+              "excerpt": "This problem occurs because nodes that were recognized as masters at the beginning of redis-cli execution are converted to replicas as their slots become 0.\r\n\r\nWhen the node that used to be the master changes to a replica, and executes the `CLUSTER SETSLOT` command on that node, the following error occurs.\r\n\r\n- *ERR Please use SETSLOT only with masters.*\r\n\r\nHowever, during the process of becoming a replica and synchronizing with the new master, a `LOADING error` will occur for the `CLUSTER SETSLOT` command.\r\n\r\n- *LOADING Redis is loading the dataset in memory*\r\n\r\nOf course, there were patches related to this in the past.\r\n- issue: https://git"
+            },
+            {
+              "issue": 9223,
+              "source_url": "https://github.com/redis/redis/issues/9223",
+              "field": "body",
+              "start": 417,
+              "end": 866,
+              "excerpt": "the possible reason may be ?\r\n(1) when cluster-allow-replica-migration is yes，a master node without slot will be change to a slave node\r\n(2) when reshard a master node A  and all slot are moved, the node is change to slave\r\n(3)  in move slot command , the last step is tell all master node, the slot is moved to another master node (SETSLOT)\r\n(4)  in step 3, when SETSLOT command send to node A,  error happen , because the node A is slave now ?\r\n\r\n"
+            }
           ]
         },
         {
           "candidate": 9257,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "uncertain",
+          "reason": "#9257 shows a segfault during cluster import but gives no stack or diagnosis. The seed diagnoses a role-transition SETSLOT error during rebalance. These differ in operation and symptom, but the import report is too sparse for a confident causal negative.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 11104,
+              "source_url": "https://github.com/redis/redis/issues/11104",
+              "field": "body",
+              "start": 856,
+              "end": 1506,
+              "excerpt": "This problem occurs because nodes that were recognized as masters at the beginning of redis-cli execution are converted to replicas as their slots become 0.\r\n\r\nWhen the node that used to be the master changes to a replica, and executes the `CLUSTER SETSLOT` command on that node, the following error occurs.\r\n\r\n- *ERR Please use SETSLOT only with masters.*\r\n\r\nHowever, during the process of becoming a replica and synchronizing with the new master, a `LOADING error` will occur for the `CLUSTER SETSLOT` command.\r\n\r\n- *LOADING Redis is loading the dataset in memory*\r\n\r\nOf course, there were patches related to this in the past.\r\n- issue: https://git"
+            },
+            {
+              "issue": 9257,
+              "source_url": "https://github.com/redis/redis/issues/9257",
+              "field": "body",
+              "start": 0,
+              "end": 650,
+              "excerpt": "I have 3 existing Redis v4.0.2 nodes sharded by application (IBM Infosphere Streams DPS Toolkit). Now I have created a new v6.2.4 cluster and trying to import data from old nodes but keep on getting error Segmentation fault.\r\n\r\n```\r\n[root@strmrd01 bin]#  ./redis-cli --cluster import 10.162.53.247:7000 --cluster-from 10.162.53.248:6380 --cluster-replace --cluster-copy\r\n>>> Importing data from 10.162.53.248:6380 to cluster 10.162.53.247:7000\r\n>>> Performing Cluster Check (using node 10.162.53.247:7000)\r\nM: 1d0561ac912a8d9f6a35a98a9eda37715a69e51a 10.162.53.247:7000\r\n   slots:[0-5460] (5461 slots) master\r\n   1 additional replica(s)\r\nS: ae9e6759a"
+            }
+          ]
         },
         {
           "candidate": 10346,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "Both involve SETSLOT, but #10346 diagnoses missing epoch advancement when IMPORTING was skipped. The seed concerns commands rejected by nodes that became replicas.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 11104,
+              "source_url": "https://github.com/redis/redis/issues/11104",
+              "field": "body",
+              "start": 856,
+              "end": 1506,
+              "excerpt": "This problem occurs because nodes that were recognized as masters at the beginning of redis-cli execution are converted to replicas as their slots become 0.\r\n\r\nWhen the node that used to be the master changes to a replica, and executes the `CLUSTER SETSLOT` command on that node, the following error occurs.\r\n\r\n- *ERR Please use SETSLOT only with masters.*\r\n\r\nHowever, during the process of becoming a replica and synchronizing with the new master, a `LOADING error` will occur for the `CLUSTER SETSLOT` command.\r\n\r\n- *LOADING Redis is loading the dataset in memory*\r\n\r\nOf course, there were patches related to this in the past.\r\n- issue: https://git"
+            },
+            {
+              "issue": 10346,
+              "source_url": "https://github.com/redis/redis/issues/10346",
+              "field": "body",
+              "start": 0,
+              "end": 650,
+              "excerpt": "If a cluster node is set as the new owner of a slot without first setting it to IMPORTING, the new owner doesn't bump the epoch and broadcast pong to the other nodes. This leads to inconsistent view regarding the slot ownership.\r\n\r\nI discovered this while playing with the [`test \"slot migration is valid from primary to another primary\"`](https://github.com/redis/redis/pull/10277/files#diff-9ac3da3fdf940e011b989b78d3d377b999010536d1a2e663f3258b9e8eb2f790R52) in `15-cluster-slots.tcl` (test case added in #10277, but that's not the source of the this inconsistency).\r\n\r\nThe test simply moves slot x from node a to b by sending `CLUSTER SLOT x NODE"
+            }
+          ]
         }
       ]
     },
@@ -6472,12 +7489,12 @@
       "seed": 14441,
       "query": "fails illumos gmake clean szilard projekt dev null true directory export home cli modules src entering check tests",
       "older_candidates": 644,
-      "reviewer": "",
+      "reviewer": "Codex (AI-assisted evidence review; not independently human-verified)",
       "pairs": [
         {
           "candidate": 5998,
-          "relationship": "unreviewed",
-          "reason": "",
+          "relationship": "unrelated",
+          "reason": "The ACL #5998 regression test passes in the seed log. The failing operation is ps j in pause_process on Illumos, not ACL memory management.",
           "evidence": [
             {
               "from": 14441,
@@ -6485,36 +7502,156 @@
               "kind": "report_text_reference",
               "source_url": "https://github.com/redis/redis/issues/14441"
             }
+          ],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 14441,
+              "source_url": "https://github.com/redis/redis/issues/14441",
+              "field": "body",
+              "start": 56222,
+              "end": 56872,
+              "excerpt": "[exception]: Executing test client: ps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ].\nps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ]\n    while executing\n\"wait_for_condition 50 100 {\n        [string match {*T*} [lindex [exec ps j $pid] 16]]\n    } else {\n        puts [exec ps j $pid]\n        fail \"process...\"\n    (procedure \"pause_process\" line 3)\n    invoked from within\n\"pause_process $server_pid\"\n    (\"uplevel\" body line 16)\n    invoked from within\n\"uplevel 1 $code\"\n    (procedure \"test\" line 59)\n    invoked from within\n\"test {prefetch works as expected when killing a client from the middle of"
+            },
+            {
+              "issue": 5998,
+              "source_url": "https://github.com/redis/redis/issues/5998",
+              "field": "body",
+              "start": 0,
+              "end": 484,
+              "excerpt": "The sds strings pointed by u->allowed_subcommands[id] should  be first released before releasing u->allowd_subcommands[id].\r\n```C\r\nvoid ACLResetSubcommandsForCommand(user *u, unsigned long id) {\r\n    if (u->allowed_subcommands && u->allowed_subcommands[id]) {\r\n\tfor (int i = 0; u->allowed_subcommands[id][i]; i ++)    // release sds first!\r\n\t\tsdsfree(u->allowed_subcommands[id][i];\r\n        zfree(u->allowed_subcommands[id]);\r\n        u->allowed_subcommands[id] = NULL;\r\n    }\r\n}\r\n```"
+            }
+          ]
+        },
+        {
+          "candidate": 7607,
+          "evidence": [],
+          "selection": "additional_contrast_pair",
+          "relationship": "unrelated",
+          "reason": "Both expose platform-sensitive shell helpers in make test, but #7607 invokes tail with a rejected line argument; the seed invokes ps with an unsupported j option.",
+          "review_evidence": [
+            {
+              "issue": 14441,
+              "source_url": "https://github.com/redis/redis/issues/14441",
+              "field": "body",
+              "start": 56222,
+              "end": 56872,
+              "excerpt": "[exception]: Executing test client: ps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ].\nps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ]\n    while executing\n\"wait_for_condition 50 100 {\n        [string match {*T*} [lindex [exec ps j $pid] 16]]\n    } else {\n        puts [exec ps j $pid]\n        fail \"process...\"\n    (procedure \"pause_process\" line 3)\n    invoked from within\n\"pause_process $server_pid\"\n    (\"uplevel\" body line 16)\n    invoked from within\n\"uplevel 1 $code\"\n    (procedure \"test\" line 59)\n    invoked from within\n\"test {prefetch works as expected when killing a client from the middle of"
+            },
+            {
+              "issue": 7607,
+              "source_url": "https://github.com/redis/redis/issues/7607",
+              "field": "body",
+              "start": 964,
+              "end": 1614,
+              "excerpt": "[exception]: Executing test client: tail: +      28: No such file or directory.\r\ntail: +      28: No such file or directory\r\n    while executing\r\n\"exec tail +$from_line < $stdout\"\r\n    (procedure \"wait_for_log_message\" line 5)\r\n    invoked from within\r\n\"wait_for_log_message -1 \"*Loading DB in memory*\" $loglines 2000 1\"\r\n    (\"uplevel\" body line 43)\r\n    invoked from within\r\n\"uplevel 1 $code \"\r\n    (procedure \"start_server\" line 3)\r\n    invoked from within\r\n\"start_server {} {\r\n            set master [srv 0 client]\r\n            set master_host [srv 0 host]\r\n            set master_port [srv 0 port]\r\n\r\n           ...\"\r\n    (\"uplevel\" body line 5)"
+            }
           ]
         },
         {
           "candidate": 8173,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#8173 does not compile TLS code because bool/true/false are undefined. The seed compiles and then fails when its test helper invokes ps j.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 14441,
+              "source_url": "https://github.com/redis/redis/issues/14441",
+              "field": "body",
+              "start": 56222,
+              "end": 56872,
+              "excerpt": "[exception]: Executing test client: ps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ].\nps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ]\n    while executing\n\"wait_for_condition 50 100 {\n        [string match {*T*} [lindex [exec ps j $pid] 16]]\n    } else {\n        puts [exec ps j $pid]\n        fail \"process...\"\n    (procedure \"pause_process\" line 3)\n    invoked from within\n\"pause_process $server_pid\"\n    (\"uplevel\" body line 16)\n    invoked from within\n\"uplevel 1 $code\"\n    (procedure \"test\" line 59)\n    invoked from within\n\"test {prefetch works as expected when killing a client from the middle of"
+            },
+            {
+              "issue": 8173,
+              "source_url": "https://github.com/redis/redis/issues/8173",
+              "field": "body",
+              "start": 11991,
+              "end": 12553,
+              "excerpt": "tls.c:378:40: error: unknown type name 'bool'\r\nstatic connection *createTLSConnection(bool client_side) {\r\n                                       ^\r\ntls.c:390:32: error: use of undeclared identifier 'true'\r\n    return createTLSConnection(true);\r\n                               ^\r\ntls.c:411:67: error: use of undeclared identifier 'false'\r\n    tls_connection *conn = (tls_connection *) createTLSConnection(false);\r\n                                                                  ^\r\n3 errors generated.\r\nmake[1]: *** [tls.o] Error 1\r\nmake: *** [all] Error 2\r\n```"
+            }
+          ]
         },
         {
           "candidate": 8538,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#8538 fails preprocessing sizeof in PREFIX_SIZE while compiling zmalloc.c. The seed reaches runtime tests and fails on the Illumos ps command.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 14441,
+              "source_url": "https://github.com/redis/redis/issues/14441",
+              "field": "body",
+              "start": 56222,
+              "end": 56872,
+              "excerpt": "[exception]: Executing test client: ps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ].\nps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ]\n    while executing\n\"wait_for_condition 50 100 {\n        [string match {*T*} [lindex [exec ps j $pid] 16]]\n    } else {\n        puts [exec ps j $pid]\n        fail \"process...\"\n    (procedure \"pause_process\" line 3)\n    invoked from within\n\"pause_process $server_pid\"\n    (\"uplevel\" body line 16)\n    invoked from within\n\"uplevel 1 $code\"\n    (procedure \"test\" line 59)\n    invoked from within\n\"test {prefetch works as expected when killing a client from the middle of"
+            },
+            {
+              "issue": 8538,
+              "source_url": "https://github.com/redis/redis/issues/8538",
+              "field": "body",
+              "start": 455,
+              "end": 1037,
+              "excerpt": "zmalloc.c:59:5: error: function-like macro 'sizeof' is not defined\r\n#if PREFIX_SIZE > 0\r\n    ^\r\nzmalloc.c:55:22: note: expanded from macro 'PREFIX_SIZE'\r\n#define PREFIX_SIZE (sizeof(size_t))\r\n                     ^\r\n1 error generated.\r\ngmake[3]: *** [Makefile:339: zmalloc.o] Error 1\r\ngmake[3]: Leaving directory 'redis-6.0.11/src'\r\ngmake[2]: *** [Makefile:6: all] Error 2\r\ngmake[2]: Leaving directory 'redis-6.0.11'\r\n*** Error code 1\r\n```\r\nHere's the patch to fix the build issue.\r\n[patch-src-zmalloc.c.txt](https://github.com/redis/redis/files/6030814/patch-src-zmalloc.c.txt)\r\n\r\n"
+            }
+          ]
         },
         {
           "candidate": 8601,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#8601 fails compilation because malloc.h was replaced by stdlib.h on FreeBSD. The seed compiles and fails an unsupported ps option at test runtime.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 14441,
+              "source_url": "https://github.com/redis/redis/issues/14441",
+              "field": "body",
+              "start": 56222,
+              "end": 56872,
+              "excerpt": "[exception]: Executing test client: ps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ].\nps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ]\n    while executing\n\"wait_for_condition 50 100 {\n        [string match {*T*} [lindex [exec ps j $pid] 16]]\n    } else {\n        puts [exec ps j $pid]\n        fail \"process...\"\n    (procedure \"pause_process\" line 3)\n    invoked from within\n\"pause_process $server_pid\"\n    (\"uplevel\" body line 16)\n    invoked from within\n\"uplevel 1 $code\"\n    (procedure \"test\" line 59)\n    invoked from within\n\"test {prefetch works as expected when killing a client from the middle of"
+            },
+            {
+              "issue": 8601,
+              "source_url": "https://github.com/redis/redis/issues/8601",
+              "field": "body",
+              "start": 71,
+              "end": 721,
+              "excerpt": "The platform has no `malloc.h`, but `stdlib.h` instead.\r\nNot tested patch is attached.\r\n[patch-zmalloc.h.txt](https://github.com/redis/redis/files/6084663/patch-zmalloc.h.txt)\r\n\r\nCould you please review.\r\n\r\nThank you.\r\n\r\n```\r\ngmake[3]: Leaving directory '/wrkdirs/usr/ports/databases/redis-devel/work/redis-6.2.1/deps'\r\ngcc10 -pedantic -DREDIS_STATIC='' -Wno-c11-extensions -std=c99 -Wall -W -Wno-missing-field-initializers   -O2 -pipe  -march=i586 -fstack-protector-strong -Wl,-rpath=/usr/local/lib/gcc10 -fno-strict-aliasing   -I../deps/hiredis -I../deps/linenoise -I../deps/lua/src -I../deps/hdr_histogram -MMD -o adlist.o -c adlist.c\r\nIn file inc"
+            }
+          ]
         },
         {
           "candidate": 12396,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#12396 cannot compile debug.c because execinfo.h is missing. The seed reaches networking tests and fails on ps j.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 14441,
+              "source_url": "https://github.com/redis/redis/issues/14441",
+              "field": "body",
+              "start": 56222,
+              "end": 56872,
+              "excerpt": "[exception]: Executing test client: ps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ].\nps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ]\n    while executing\n\"wait_for_condition 50 100 {\n        [string match {*T*} [lindex [exec ps j $pid] 16]]\n    } else {\n        puts [exec ps j $pid]\n        fail \"process...\"\n    (procedure \"pause_process\" line 3)\n    invoked from within\n\"pause_process $server_pid\"\n    (\"uplevel\" body line 16)\n    invoked from within\n\"uplevel 1 $code\"\n    (procedure \"test\" line 59)\n    invoked from within\n\"test {prefetch works as expected when killing a client from the middle of"
+            },
+            {
+              "issue": 12396,
+              "source_url": "https://github.com/redis/redis/issues/12396",
+              "field": "body",
+              "start": 239,
+              "end": 858,
+              "excerpt": "debug.c:47:10: fatal error: execinfo.h: No such file or directory\r\n\r\n #include <execinfo.h>\r\n\r\n          ^~~~~~~~~~~~\r\n\r\ncompilation terminated.\r\n\r\ngmake[1]: *** [debug.o] Error 1\r\n\r\ngmake[1]: Leaving directory `/root/tmp/redis-7.0.11/src'\r\n\r\n**Additional information**\r\n\r\n /usr/local/bin/gcc -v\r\nUsing built-in specs.\r\nCOLLECT_GCC=/usr/local/bin/gcc\r\nCOLLECT_LTO_WRAPPER=/usr/local/libexec/gcc/x86_64-unknown-freebsd9.2/7.5.0/lto-wrapper\r\nTarget: x86_64-unknown-freebsd9.2\r\nConfigured with: ./configure --with-gmp=/usr/local --with-mpc=/usr/local --with-mpfr=/usr/local\r\nThread model: posix\r\ngcc version 7.5.0 (GCC) \r\n"
+            }
+          ]
         },
         {
           "candidate": 13973,
-          "relationship": "unreviewed",
-          "reason": "",
+          "relationship": "unrelated",
+          "reason": "The seed log explicitly passes the test mentioning #13973. That report concerns memory-accounting underflow, whereas the seed aborts because ps rejects option j.",
           "evidence": [
             {
               "from": 14441,
@@ -6522,13 +7659,51 @@
               "kind": "report_text_reference",
               "source_url": "https://github.com/redis/redis/issues/14441"
             }
+          ],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 14441,
+              "source_url": "https://github.com/redis/redis/issues/14441",
+              "field": "body",
+              "start": 56222,
+              "end": 56872,
+              "excerpt": "[exception]: Executing test client: ps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ].\nps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ]\n    while executing\n\"wait_for_condition 50 100 {\n        [string match {*T*} [lindex [exec ps j $pid] 16]]\n    } else {\n        puts [exec ps j $pid]\n        fail \"process...\"\n    (procedure \"pause_process\" line 3)\n    invoked from within\n\"pause_process $server_pid\"\n    (\"uplevel\" body line 16)\n    invoked from within\n\"uplevel 1 $code\"\n    (procedure \"test\" line 59)\n    invoked from within\n\"test {prefetch works as expected when killing a client from the middle of"
+            },
+            {
+              "issue": 13973,
+              "source_url": "https://github.com/redis/redis/issues/13973",
+              "field": "body",
+              "start": 22,
+              "end": 672,
+              "excerpt": "After running for a while, our redis cluster nodes are showing a giant number for `used_memory_dataset` and `used_memory_dataset_perc`.\n\n```\n> redis-cli info | grep used_memory\nused_memory:551167304\nused_memory_human:525.63M\nused_memory_rss:575311872\nused_memory_rss_human:548.66M\nused_memory_peak:556545744\nused_memory_peak_human:530.76M\nused_memory_peak_perc:99.03%\nused_memory_overhead:636860908\nused_memory_startup:7638912\nused_memory_dataset:18446744073623858012\nused_memory_dataset_perc:3393887928320.00%\nused_memory_lua:31744\nused_memory_vm_eval:31744\nused_memory_lua_human:31.00K\nused_memory_scripts_eval:0\nused_memory_vm_functions:32768\nused"
+            }
           ]
         },
         {
           "candidate": 14304,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "same_cause",
+          "reason": "Both logs show pause_process executing ps j $pid on the same Illumos release and receiving illegal option -- j in the same prefetch test. Versions 8.2.1 and 8.2.2 show persistence of that portability failure; no intervening effective fix is established.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 14441,
+              "source_url": "https://github.com/redis/redis/issues/14441",
+              "field": "body",
+              "start": 56222,
+              "end": 56872,
+              "excerpt": "[exception]: Executing test client: ps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ].\nps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ]\n    while executing\n\"wait_for_condition 50 100 {\n        [string match {*T*} [lindex [exec ps j $pid] 16]]\n    } else {\n        puts [exec ps j $pid]\n        fail \"process...\"\n    (procedure \"pause_process\" line 3)\n    invoked from within\n\"pause_process $server_pid\"\n    (\"uplevel\" body line 16)\n    invoked from within\n\"uplevel 1 $code\"\n    (procedure \"test\" line 59)\n    invoked from within\n\"test {prefetch works as expected when killing a client from the middle of"
+            },
+            {
+              "issue": 14304,
+              "source_url": "https://github.com/redis/redis/issues/14304",
+              "field": "body",
+              "start": 19082,
+              "end": 19732,
+              "excerpt": "[exception]: Executing test client: ps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ].\nps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ]\n    while executing\n\"wait_for_condition 50 100 {\n        [string match {*T*} [lindex [exec ps j $pid] 16]]\n    } else {\n        puts [exec ps j $pid]\n        fail \"process...\"\n    (procedure \"pause_process\" line 3)\n    invoked from within\n\"pause_process $server_pid\"\n    (\"uplevel\" body line 16)\n    invoked from within\n\"uplevel 1 $code\"\n    (procedure \"test\" line 59)\n    invoked from within\n\"test {prefetch works as expected when killing a client from the middle of"
+            }
+          ]
         }
       ]
     },
@@ -6536,36 +7711,137 @@
       "seed": 16085,
       "query": "cross listpack read aborts after loading rdb form entry server length wide data stream cli boundary unstable but lpvalidatenext default same",
       "older_candidates": 666,
-      "reviewer": "",
+      "reviewer": "Codex (AI-assisted evidence review; not independently human-verified)",
       "pairs": [
         {
           "candidate": 8828,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#8828 concerns CONFIG SET bind address validation in a test. The seed diagnoses listpack back-length widths changing across versions and asserts when reading old data.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 16085,
+              "source_url": "https://github.com/redis/redis/issues/16085",
+              "field": "body",
+              "start": 22,
+              "end": 672,
+              "excerpt": "PR #15151 (\"Fix off-by-one in listpack backlen encoding\") changed three boundary comparisons so that Redis ≥8.10 both writes and reads only the *narrow* back-length form for a listpack entry whose encoded length is exactly 16383, 2097151, or 268435455 bytes. An entry at one of those lengths written by an older build (≤8.8, or Valkey ≤9.0) uses the *wide* form. When that data reaches a Redis 8.10.x / unstable server through an RDB load, a replication full-sync, or RESTORE, the load succeeds, but the first read of the structure steps the wrong number of bytes and aborts the server (`listpack.c:1788 lpValidateNext`). This is ordinary data — a ~1"
+            },
+            {
+              "issue": 8828,
+              "source_url": "https://github.com/redis/redis/issues/8828",
+              "field": "body",
+              "start": 89,
+              "end": 739,
+              "excerpt": "CONFIG SET bind address in tests/unit/networking.tcl\r\nExpected 'OK' to match '*Failed to bind to specified addresses*' (context: type eval line 4 cmd {assert_match {*Failed to bind to specified addresses*} $e} proc ::start_server)\r\n```\r\n\r\nI tried to track down the issue and running just the failed test, but the output didn't help me either.\r\n\r\n**To reproduce**\r\n\r\n```\r\nwget http://download.redis.io/redis-stable.tar.gz\r\ntar xvzf redis-stable.tar.gz\r\ncd redis-stable\r\nmake test\r\n\r\n```\r\n\r\n**Expected behavior**\r\n\r\n`make test` does not fail\r\n\r\n**Additional information**\r\n\r\nUsing Ubuntu 18.04. I have some servers where it works, but one server always"
+            }
+          ]
+        },
+        {
+          "candidate": 9160,
+          "evidence": [],
+          "selection": "additional_contrast_pair",
+          "relationship": "unrelated",
+          "reason": "Both involve reading encoded values, but #9160 returns an incorrect sorted-set score specifically with ZRANDMEMBER count 1 on 6.2.4. The seed aborts after reading boundary-sized entries serialized before a listpack-format change in a much later version.",
+          "review_evidence": [
+            {
+              "issue": 16085,
+              "source_url": "https://github.com/redis/redis/issues/16085",
+              "field": "body",
+              "start": 22,
+              "end": 672,
+              "excerpt": "PR #15151 (\"Fix off-by-one in listpack backlen encoding\") changed three boundary comparisons so that Redis ≥8.10 both writes and reads only the *narrow* back-length form for a listpack entry whose encoded length is exactly 16383, 2097151, or 268435455 bytes. An entry at one of those lengths written by an older build (≤8.8, or Valkey ≤9.0) uses the *wide* form. When that data reaches a Redis 8.10.x / unstable server through an RDB load, a replication full-sync, or RESTORE, the load succeeds, but the first read of the structure steps the wrong number of bytes and aborts the server (`listpack.c:1788 lpValidateNext`). This is ordinary data — a ~1"
+            },
+            {
+              "issue": 9160,
+              "source_url": "https://github.com/redis/redis/issues/9160",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "`ZRANDMEMBER` returns an invalid score when requesting a `COUNT` of `1`. Increasing the count to `2` lets the bug disappear.\r\n\r\n**To reproduce**\r\n\r\nRedis version 6.2.4.\r\n\r\nReproduce with:\r\n\r\nPrepare:\r\n\r\n```\r\n\"ZADD\" \"\\xac\\xed\\x00\\x05t\\x00$19259914-acda-4fe1-93ae-e2aa4495838e\" \"1.9\" \"\\xac\\xed\\x00\\x05sr\\x00%org.springframework.data.redis.Person\\x01I\\x199\\xf2\\xd4>m\\x02\\x00\\x04L\\x00\\aaddresst\\x00(Lorg/springframework/data/redis/Address;L\\x00\\x03aget\\x00\\x13Ljava/lang/Integer;L\\x00\\tfirstNamet\\x00\\x12Ljava/lang/String;L\\x00\\blastNameq\\x00~\\x00\\x03xpsr\\x00&org.springframework.data.redis.AddressDU\\xb9?\\x9d\\x9b\\x85{\\x02\\x00\\x02L\\x00\\x06numberq\\x00~\\x0"
+            }
+          ]
         },
         {
           "candidate": 10578,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "Both mention stream reads, but #10578 gets nil from XREAD using the $ cursor without a crash. The seed reads an older serialized boundary-sized listpack entry and aborts in lpValidateNext.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 16085,
+              "source_url": "https://github.com/redis/redis/issues/16085",
+              "field": "body",
+              "start": 22,
+              "end": 672,
+              "excerpt": "PR #15151 (\"Fix off-by-one in listpack backlen encoding\") changed three boundary comparisons so that Redis ≥8.10 both writes and reads only the *narrow* back-length form for a listpack entry whose encoded length is exactly 16383, 2097151, or 268435455 bytes. An entry at one of those lengths written by an older build (≤8.8, or Valkey ≤9.0) uses the *wide* form. When that data reaches a Redis 8.10.x / unstable server through an RDB load, a replication full-sync, or RESTORE, the load succeeds, but the first read of the structure steps the wrong number of bytes and aborts the server (`listpack.c:1788 lpValidateNext`). This is ordinary data — a ~1"
+            },
+            {
+              "issue": 10578,
+              "source_url": "https://github.com/redis/redis/issues/10578",
+              "field": "body",
+              "start": 24,
+              "end": 674,
+              "excerpt": "XREAD from large STREAM maybe return nil if we read from initial position of the STREAM.\r\n\r\n**To reproduce**\r\n- XADD TEST * key value - create a large stream (10M+ events). \r\n- While stream are populated, every minute call: XTRIM TEST MAXLEN ~ 10000000 LIMIT 1000000  (~10M events and limit 1M to delete)\r\n- A client start to read events like XREAD COUNT 100 BLOCK 3000 STREAMS TEST <lastXReadId>. We start from $ as latestId. \r\n- After we readied a lot of events - we restart reading from $ - and XREAD return nil.\r\n- Going to redis-cli and:\r\n`\r\n127.0.0.1:6379> XINFO STREAM TEST\r\n 1) \"length\"\r\n 2) (integer) 10410055\r\n 3) \"radix-tree-keys\"\r\n 4) (in"
+            }
+          ]
         },
         {
           "candidate": 13554,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "Both concern persisted data, but #13554 describes keys disappearing and dump.rdb becoming empty after an EC2/Kubernetes restart on 7.0.12. The seed successfully loads an older RDB and then aborts on a boundary-sized listpack read after an upgrade.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 16085,
+              "source_url": "https://github.com/redis/redis/issues/16085",
+              "field": "body",
+              "start": 22,
+              "end": 672,
+              "excerpt": "PR #15151 (\"Fix off-by-one in listpack backlen encoding\") changed three boundary comparisons so that Redis ≥8.10 both writes and reads only the *narrow* back-length form for a listpack entry whose encoded length is exactly 16383, 2097151, or 268435455 bytes. An entry at one of those lengths written by an older build (≤8.8, or Valkey ≤9.0) uses the *wide* form. When that data reaches a Redis 8.10.x / unstable server through an RDB load, a replication full-sync, or RESTORE, the load succeeds, but the first read of the structure steps the wrong number of bytes and aborts the server (`listpack.c:1788 lpValidateNext`). This is ordinary data — a ~1"
+            },
+            {
+              "issue": 13554,
+              "source_url": "https://github.com/redis/redis/issues/13554",
+              "field": "body",
+              "start": 1230,
+              "end": 1880,
+              "excerpt": "After adding a couple of keys to the cluster, I stop the host machine (EC2 instance) where the Redis Cluster is deployed, and start it again. Upon the restart of the EC2 instance, and the Redis Cluster, the couple of keys that I have added before the restart disappear.\r\n\r\nI have [both](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/) persistence methods enabled (RDB & AOF), and this is my configuration (default) for Redis Cluster regarding persistency:\r\n\r\n```\r\nconfig get dir # /data\r\nconfig get dbfilename # dump.rdb\r\nconfig get appendonly # yes\r\nconfig get appendfilename # appendonly.aof\r\n```\r\n\r\nI have noticed that "
+            }
+          ]
         },
         {
           "candidate": 14441,
-          "relationship": "unreviewed",
-          "reason": "",
-          "evidence": []
+          "relationship": "unrelated",
+          "reason": "#14441 fails a test helper because Illumos ps rejects j. The seed fails listpack validation while reading cross-version serialized data.",
+          "evidence": [],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 16085,
+              "source_url": "https://github.com/redis/redis/issues/16085",
+              "field": "body",
+              "start": 22,
+              "end": 672,
+              "excerpt": "PR #15151 (\"Fix off-by-one in listpack backlen encoding\") changed three boundary comparisons so that Redis ≥8.10 both writes and reads only the *narrow* back-length form for a listpack entry whose encoded length is exactly 16383, 2097151, or 268435455 bytes. An entry at one of those lengths written by an older build (≤8.8, or Valkey ≤9.0) uses the *wide* form. When that data reaches a Redis 8.10.x / unstable server through an RDB load, a replication full-sync, or RESTORE, the load succeeds, but the first read of the structure steps the wrong number of bytes and aborts the server (`listpack.c:1788 lpValidateNext`). This is ordinary data — a ~1"
+            },
+            {
+              "issue": 14441,
+              "source_url": "https://github.com/redis/redis/issues/14441",
+              "field": "body",
+              "start": 56222,
+              "end": 56872,
+              "excerpt": "[exception]: Executing test client: ps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ].\nps: illegal option -- j\nusage: ps [ -aceglnrSuUvwx ] [ -t term ] [ num ]\n    while executing\n\"wait_for_condition 50 100 {\n        [string match {*T*} [lindex [exec ps j $pid] 16]]\n    } else {\n        puts [exec ps j $pid]\n        fail \"process...\"\n    (procedure \"pause_process\" line 3)\n    invoked from within\n\"pause_process $server_pid\"\n    (\"uplevel\" body line 16)\n    invoked from within\n\"uplevel 1 $code\"\n    (procedure \"test\" line 59)\n    invoked from within\n\"test {prefetch works as expected when killing a client from the middle of"
+            }
+          ]
         },
         {
           "candidate": 16078,
-          "relationship": "unreviewed",
-          "reason": "",
+          "relationship": "same_cause",
+          "reason": "Both identify PR #15151 changing listpack back-length widths at 16383, 2097151, and 268435455 bytes, causing old entries to fail validation. The seed adds an RDB/stream reproducer for the same compatibility defect. Neither report establishes an effective repair of that defect followed by its return; reported version boundaries also differ.",
           "evidence": [
             {
               "from": 16085,
@@ -6585,9 +7861,41 @@
               "kind": "comment_reference",
               "source_url": "https://github.com/redis/redis/issues/16085#issuecomment-6434150912"
             }
+          ],
+          "selection": "original_reference_and_top5_pool",
+          "review_evidence": [
+            {
+              "issue": 16085,
+              "source_url": "https://github.com/redis/redis/issues/16085",
+              "field": "body",
+              "start": 22,
+              "end": 672,
+              "excerpt": "PR #15151 (\"Fix off-by-one in listpack backlen encoding\") changed three boundary comparisons so that Redis ≥8.10 both writes and reads only the *narrow* back-length form for a listpack entry whose encoded length is exactly 16383, 2097151, or 268435455 bytes. An entry at one of those lengths written by an older build (≤8.8, or Valkey ≤9.0) uses the *wide* form. When that data reaches a Redis 8.10.x / unstable server through an RDB load, a replication full-sync, or RESTORE, the load succeeds, but the first read of the structure steps the wrong number of bytes and aborts the server (`listpack.c:1788 lpValidateNext`). This is ordinary data — a ~1"
+            },
+            {
+              "issue": 16078,
+              "source_url": "https://github.com/redis/redis/issues/16078",
+              "field": "body",
+              "start": 0,
+              "end": 650,
+              "excerpt": "#15151 changed `lpEncodeBacklen()` and `lpEncodeBacklenBytes()` to encode `element-tot-len` of 16383, 2097151 and 268435455 in one byte less. Both forms decode to the same value, e.g. 16383 is `7F FF` now and was `00 FF FF` up to 8.6. Before the change both functions used `<`, so writing and reading agreed.\n\n`lpEncodeBacklenBytes()` is also used to read existing entries: `lpSkip()`, `lpSkipPrev()` and `lpValidateNext()` compute the width of the field from the entry length instead of reading it:\n\n```c\nstatic inline unsigned char *lpSkip(unsigned char *p) {\n    unsigned long entrylen = lpCurrentEncodedSizeUnsafe(p);\n    entrylen += lpEncodeBack"
+            }
           ]
         }
       ]
     }
-  ]
+  ],
+  "review": {
+    "date": "2026-11-15",
+    "method": "AI-assisted close reading of frozen report text",
+    "independent_human_review": false,
+    "split": "development",
+    "original_pairs_reviewed": 55,
+    "additional_pairs": 10,
+    "scope": "Reported fault relationships, not proof that unrelated reports can share no hidden defect. Different failing operations with explicit evidence support negatives; ambiguous causes remain uncertain.",
+    "evidence": "Review excerpts use zero-based Python string offsets into frozen bodies. Full bodies remain authoritative. GitHub link evidence is preserved separately and is not inflated by review citations.",
+    "recurrence_rule": "Require evidence of a shared cause, an effective intervening fix, and the later failure in a version containing that fix. Duplicate reports, persistent bugs, incomplete fixes, and newly introduced regressions alone do not qualify.",
+    "limitations": "Review was not blinded to candidate selection or earlier aggregate rankings. No original Redis bugs were reproduced. No new comments, fixes, or attachment contents are frozen here; unsupported diagnoses remain unresolved. All cases are development cases, not a held-out test set."
+  },
+  "query_strategy": "legacy"
 }

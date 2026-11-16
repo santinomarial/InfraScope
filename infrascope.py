@@ -15,6 +15,8 @@ from retrieval import search_issues
 from storage import connect_database, count_issues, find_issues, save_issues
 from relationships import prepare_pairs, evaluate_pairs
 from investigation import trace_report, load_investigation, render_investigation
+from judge import judge_dataset
+from judge_evaluation import evaluate_judge
 
 
 def repository(value):
@@ -131,15 +133,40 @@ def run_evaluate_pairs(args):
 
 
 def run_trace(args):
+    if args.judge and not args.model:
+        raise ValueError('Supply --model or set OPENAI_MODEL when using --judge.')
     connection = connect_database(args.db)
     try:
         result = trace_report(connection, args.repo, args.issue, args.candidates, args.max_pages,
-                              args.max_links, os.environ.get('GITHUB_TOKEN'), args.offline, args.refresh)
+                              args.max_links, os.environ.get('GITHUB_TOKEN'), args.offline, args.refresh,
+                              args.model if args.judge else None)
     finally:
         connection.close()
     print(f"Combined seed #{args.issue} with {len(result['comparisons'])} older candidates; "
           f"histories unavailable for {len(result['failures'])} candidates.")
     print('Use case-report with the same --repo, --issue, and --db to inspect the combined timeline.')
+
+
+def run_judge_pairs(args):
+    dataset = json.loads(args.dataset.read_text(encoding='utf-8'))
+    connection = open_existing(args.histories_db) if args.histories_db else None
+    try:
+        run = judge_dataset(dataset, args.output, args.model, args.limit, connection,
+                            args.dry_run, args.retrieval_pool)
+    finally:
+        if connection is not None:
+            connection.close()
+    print(f"{run['status']}: {len(run['predictions'])}/{run['available_pairs']} pairs saved to {args.output}.")
+    print('Dry run: evidence packets only; no model calls or model scores.' if args.dry_run else
+          'Judgments are provisional. Use evaluate-judge to measure label agreement and reranking coverage.')
+
+
+def run_evaluate_judge(args):
+    report = evaluate_judge(json.loads(args.dataset.read_text(encoding='utf-8')),
+                            json.loads(args.predictions.read_text(encoding='utf-8')), args.k)
+    if args.output:
+        write_dataset(args.output, report)
+    print(json.dumps(report, indent=2, ensure_ascii=True))
 
 
 def run_case_report(args):
@@ -247,6 +274,21 @@ def build_parser():
     trace.add_argument('--max-links', type=positive_int, default=3)
     trace.add_argument('--offline', action='store_true', help='Use saved histories only; no network requests')
     trace.add_argument('--refresh', action='store_true', help='Refresh histories instead of reusing saved snapshots')
+    trace.add_argument('--judge', action='store_true', help='Use OpenAI to classify and rerank candidate pairs (billable)')
+    trace.add_argument('--model', default=os.environ.get('OPENAI_MODEL'), help='OpenAI model ID; required with --judge')
+    judge = command('judge-pairs', run_judge_pairs, 'Run a bounded pair judge, or prepare evidence without API calls', database=False)
+    judge.add_argument('--dataset', type=Path, required=True)
+    judge.add_argument('--output', type=Path, required=True)
+    judge.add_argument('--model', default=os.environ.get('OPENAI_MODEL'))
+    judge.add_argument('--limit', type=positive_int, default=5, help='Maximum model calls or dry-run packets (default: 5)')
+    judge.add_argument('--retrieval-pool', type=positive_int, default=10, help='BM25 pool size for judge reranking')
+    judge.add_argument('--histories-db', type=Path, help='Optional saved histories; no GitHub calls are made by this command')
+    judge.add_argument('--dry-run', action='store_true', help='Write evidence packets without a key or model calls')
+    judge_eval = command('evaluate-judge', run_evaluate_judge, 'Measure model agreement and paired reranking', database=False)
+    judge_eval.add_argument('--dataset', type=Path, required=True)
+    judge_eval.add_argument('--predictions', type=Path, required=True)
+    judge_eval.add_argument('--k', type=positive_int, default=5)
+    judge_eval.add_argument('--output', type=Path)
     case_report = command('case-report', run_case_report, 'Read a saved combined investigation')
     case_report.add_argument('--issue', type=positive_int, required=True)
     case_report.add_argument('--output', type=Path)

@@ -1,6 +1,44 @@
 # Retrieval Evaluation
 
+## Model judge and independent review
+
+The [judge guide](../docs/judge.md) describes the configurable OpenAI classifier, exact-excerpt checks, bounded calls, and BM25→judge reranking. A [dry-run preflight](judge-preflight.json) prepared the 65 annotated pairs without model calls. **Live model agreement, citation-error rates, and reranking performance remain unmeasured.** No API key was configured during implementation. Only two pairs had both histories cached; collect missing history before making claims about timeline-assisted classification.
+
+The [blind review template](human-review-20.json) contains 20 pairs with report text, empty labels, and no AI reasons or rankings. Give a copy to an independent person without showing `redis-pairs.json` or `pair-review.md`. They should read both reports, enter their name in `reviewer`, choose a label, and explain the supporting or missing evidence in `reason`. Ambiguity should remain `uncertain`; do not pressure the reviewer to agree. Selection is stratified across seeds and relationship types, not a population sample. The code prepares this task; it does not pretend a human has completed it.
+
+```sh
+python3 -m review_tasks compare --dataset evaluation/redis-pairs.json --review evaluation/human-review-20.json
+```
+
+Until labels are entered, agreement is null. A filled reviewer name does not by itself establish independence.
+
+[reserved-holdout.json](reserved-holdout.json) reserves eight seed cases, excluding all development-pair endpoints and all endpoints of explicit references found in frozen bodies. Candidates and labels are unreviewed. Unlinked here means no observed body reference, not proof that no relationship exists; missing discussions and semantic duplicates remain limitations. Do not inspect their outcomes or use their labels while changing prompts/retrieval. Run the frozen final method once after independent labeling. No held-out scores are reported here.
+
+## Query cleanup experiment
+
+The original annotated dataset explicitly uses `query_strategy: legacy`, preserving its published rankings. New preparation and `trace` use `focused`: fenced code and routine log lines are removed, while diagnostic error lines are retained. Both the seed query and candidate text are cleaned. Source snapshots remain unchanged. New reference extraction ignores passing test lines, removing the four incidental links identified during review; original frozen link evidence remains intact for historical comparison.
+
+[redis-focused-results.json](redis-focused-results.json) is a development-only experiment on the existing ten seeds. It retains all three labeled causal positives, but every top-five case contains unresolved reference labels, so causal precision is null. This is not evidence of a retrieval improvement. Candidate labels need review before comparing precision, and the reserved seeds must remain out of tuning.
+
+The three original raw-link misses were not missed confirmed recurrences:
+
+- **#7704:** the target #5998 appears in a passing ACL test. The actual report fails a CLI pipe write. Retrieving #5998 would not resolve that reported fault.
+- **#8828:** #5998 again appears in a passing ACL test; the actual failure concerns `CONFIG SET bind`.
+- **#14441:** both raw targets (#5998 and #13973) are passing-test references. BM25 already retrieves #14304, which has the same Illumos `ps j` error, at rank one. Raw-link recall therefore misses a useful unlinked relationship.
+
 ## Report-pair evaluation
+
+The committed `redis-pairs.json` now contains **65 AI-assisted judgments** across the original ten seed cases: 55 unrelated, five shared symptoms, three same cause, two uncertain, and zero confirmed recurrences. All 55 original pairs were assessed; ten additional contrast pairs share vocabulary or an investigation context but describe different faults. These are development annotations, **not independently verified human ground truth**. The [review list](pair-review.md) records every decision and reason. Each pair's `review_evidence` stores source URLs and exact excerpts with offsets into the unchanged frozen bodies; these citations do not create new known links.
+
+The three same-cause pairs are #11104/#9223 (slot migration role changes with incomplete prior fix coverage), #14441/#14304 (Illumos `ps j` failure), and #16085/#16078 (listpack back-length compatibility). None supplies evidence of an effective fix followed by the same fault returning. Four of the eleven raw reference pairs merely mention older bugs in **passing tests**. Raw link recall is retained for comparability, not treated as causal recall.
+
+```sh
+python3 infrascope.py evaluate-pairs --dataset evaluation/redis-pairs.json --k 5
+```
+
+Both methods still have 0.70 mean known-link recall at 5. Both retrieve all three labeled causal positives (1.00 mean labeled-causal recall over only three cases). Mean causal precision is 0.08 over the five cases with fully resolved top-five labels; the other five cases are excluded, so this is not an overall precision estimate. Recurrence recall is `null` because there are no recurrence positives. See [saved results](redis-pair-results.json) for denominators and per-case scores. The ten added contrast pairs are outside both methods' existing top five: they expand the annotated pool without changing these rankings. No ranking parameters were tuned during this review.
+
+Independent review should prioritize the five shared-symptom pairs and two uncertain pairs, then audit the three causal positives. For #10950/#8706, obtain a defrag latency/failover diagnosis; for #11104/#9257, obtain the import crash stack and fix history. A recurrence label additionally requires an effective intervening fix and a later failure in a version containing it. No original Redis reproducer was run during annotation. These are development cases; a future held-out set must use new cases, not a retrospective relabeling of this sample.
 
 Following peer feedback, the primary evaluation can now start from a bug report rather than a hand-written keyword query. Create a frozen dataset with `prepare-pairs`, then run `evaluate-pairs`. The original query-based workflow is retained below for comparison with the first prototype.
 
@@ -23,11 +61,11 @@ Labels for each pair begin as `unreviewed`. Fill in the case's `reviewer` and a 
 
 The report includes **known-link recall at k** and **reciprocal rank** to measure whether explicitly connected older reports are retrieved. These weak labels are not proof of recurring bugs. A generic mention, a duplicate, and an actual regression can all create references.
 
-**Reviewed causal recall** uses only pairs labeled `same_cause` or `recurrence` as positives. **Reviewed causal precision** divides retrieved positives by k and remains null if returned pairs are uncertain/unreviewed or outside the review pool. An incomplete review pool cannot establish overall precision or recall for Redis history. Inspect the returned IDs when increasing k beyond the preparation pool size.
+**Reviewed causal recall** uses only pairs labeled `same_cause` or `recurrence` as positives. **Reviewed causal precision** divides retrieved positives by k and remains null if returned pairs are uncertain, unreviewed, labeled only with shared symptoms, or outside the review pool. Similar symptoms do not establish or exclude a common cause. **Reviewed recurrence recall** uses only `recurrence` positives and is null when none exist. Summary scores include their case counts and carry the dataset's review provenance. An incomplete review pool cannot establish overall precision or recall for Redis history. Inspect the returned IDs when increasing k beyond the preparation pool size.
 
 The dataset freezes current titles and descriptions, including possible later edits. It constrains candidate creation dates but does not recreate knowledge available when the seed originally opened. Linked seeds are deliberately enriched for observable relationships. Add difficult unlinked cases and independently reviewed negatives before claiming general relationship accuracy. Keep a separate set of cases for final evaluation rather than tuning and scoring on the same cases.
 
-This milestone asks whether ranked keyword search returns useful reports for an investigation query. It does **not** evaluate whether two reports prove a recurring bug or share a root cause.
+The pair workflow evaluates retrieval against supplied relationship judgments. It does not test an automatic causal classifier or establish recurrence-detection accuracy. The original keyword-query workflow follows below.
 
 ## Starter Dataset
 

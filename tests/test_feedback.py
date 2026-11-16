@@ -136,6 +136,41 @@ class FeedbackTests(unittest.TestCase):
         save_issues(self.connection, 'demo/demo', [issue(5, 'timeout reconnect', 2017)])
         self.assertEqual(evaluate_pairs(dataset), first)
 
+    def test_shared_symptoms_do_not_become_causal_negatives(self):
+        dataset = prepare_pairs(self.connection, 'demo/demo', [3])
+        case = dataset['cases'][0]
+        case['reviewer'] = 'Synthetic test author'
+        for pair in case['pairs']:
+            pair.update(relationship='shared_symptoms', reason='Matching symptom; cause not established.')
+        result = evaluate_pairs(dataset, 1)
+        for scores in result['cases'][0]['methods'].values():
+            self.assertEqual(scores['unresolved_results'], 1)
+            self.assertIsNone(scores['reviewed_causal_precision_at_k'])
+        for summary in result['summary'].values():
+            self.assertEqual(summary['cases_with_resolved_causal_precision'], 0)
+            self.assertIsNone(summary['mean_reviewed_causal_precision_at_k'])
+
+    def test_same_cause_does_not_count_as_recurrence(self):
+        dataset = prepare_pairs(self.connection, 'demo/demo', [3])
+        dataset['review'] = {'method': 'Synthetic labels', 'independent_human_review': False}
+        case = dataset['cases'][0]
+        case['reviewer'] = 'Synthetic test author'
+        for pair in case['pairs']:
+            pair.update(relationship='same_cause', reason='Synthetic shared mechanism, without an intervening fix.')
+        result = evaluate_pairs(dataset, 1)
+        self.assertEqual(result['review'], dataset['review'])
+        self.assertGreater(result['relationship_counts']['same_cause'], 0)
+        self.assertEqual(result['relationship_counts']['recurrence'], 0)
+        for summary in result['summary'].values():
+            self.assertEqual(summary['mean_reviewed_causal_recall_at_k'], 1)
+            self.assertEqual(summary['cases_with_reviewed_recurrence_positives'], 0)
+            self.assertIsNone(summary['mean_reviewed_recurrence_recall_at_k'])
+        case['pairs'][0]['relationship'] = 'recurrence'
+        result = evaluate_pairs(dataset, 1)
+        for summary in result['summary'].values():
+            self.assertEqual(summary['cases_with_reviewed_recurrence_positives'], 1)
+            self.assertEqual(summary['mean_reviewed_recurrence_recall_at_k'], 1)
+
     @patch('investigation.collect_history')
     def test_trace_connects_search_evidence_and_prior_merge(self, fetch):
         pr = {**issue(10, 'Fix connection timeout', 2019), 'merged_at': '2019-06-01T00:00:00Z',

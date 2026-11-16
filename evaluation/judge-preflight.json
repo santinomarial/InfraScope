@@ -1,0 +1,12 @@
+{
+  "kind": "judge_preflight",
+  "date": "2026-11-15",
+  "dataset_sha256": "098e0224b9fd9681c6bee7b47f4e22d11fb182ca432af07c7cee576e5606b5fa",
+  "prompt_version": "pair-judge-v1",
+  "packets_prepared": 65,
+  "available_pairs_including_bm25_pool": 113,
+  "pairs_with_both_saved_histories": 2,
+  "model_calls": 0,
+  "model_metrics": null,
+  "status": "Live evaluation pending OPENAI_API_KEY and chosen model. Packets are stored locally under data/; this is not a model benchmark."
+}

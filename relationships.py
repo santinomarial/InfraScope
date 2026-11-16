@@ -9,6 +9,7 @@ from github import normalize_repository
 from history import linked_target, timestamp
 from retrieval import search_issues
 from storage import connect_database, save_issues
+from report_text import focused_text, without_passing_tests
 
 
 STOP_WORDS = set('''a an and are as at be been before bug bugs by can could describe description
@@ -30,12 +31,15 @@ def clean_text(text):
     return text
 
 
-def report_query(record):
+def report_query(record, strategy='focused'):
+    if strategy not in ('legacy', 'focused'):
+        raise ValueError('Unknown query strategy.')
     def words(text):
         return [word for word in re.findall(r'[^\W_]+', clean_text(text).casefold())
                 if len(word) > 2 and not word.isdigit() and word not in STOP_WORDS]
     title = list(dict.fromkeys(words(record['title'])))[:16]
-    body = Counter(words((record.get('body') or '')[:4000]))
+    body_text = record.get('body') or ''
+    body = Counter(words(body_text[:4000] if strategy == 'legacy' else focused_text(body_text)))
     terms = list(dict.fromkeys(title + [word for word, _ in body.most_common(16)]))[:24]
     if not terms:
         raise ValueError('Report contains no usable search terms.')
@@ -53,19 +57,20 @@ def snapshot_records(connection, repo):
     return records
 
 
-def rank_reports(records, repo, seed, limit=5, title_weight=2.0):
+def rank_reports(records, repo, seed, limit=5, title_weight=2.0, query_strategy='focused'):
     """Both methods see identical text and only reports created before the seed."""
     cutoff = instant(seed['created_at'])
     older = [record for record in records if record['number'] != seed['number']
              and instant(record['created_at']) < cutoff]
-    query = report_query(seed)
+    query = report_query(seed, query_strategy)
     if not older:
         return query, [], 0
     connection = connect_database(':memory:')
     try:
         # IDs/URLs are not indexed, and references are removed from titles/bodies.
         clean = [{**record, 'title': clean_text(record['title']),
-                  'body': clean_text(record.get('body'))} for record in older]
+                  'body': clean_text(record.get('body') if query_strategy == 'legacy'
+                                     else focused_text(record.get('body')))} for record in older]
         save_issues(connection, repo, clean)
         results = search_issues(connection, repo, query, limit, title_weight=title_weight)
         originals = {record['number']: record for record in older}
@@ -88,6 +93,7 @@ def reference_evidence(record, repo, history=None):
                 found.append({'from': target[2], 'to': record['number'], 'kind': 'timeline_cross_reference',
                               'source_url': f'{source}#event-{event["id"]}' if type(event.get('id')) is int else source})
     for text, url, kind in texts:
+        text = without_passing_tests(text)
         # Full same-repository links are unambiguous. Short #N references use this repository.
         targets = set(int(n) for n in re.findall(
             rf'https://github\.com/{re.escape(repo)}/issues/([1-9][0-9]*)(?![0-9])', text, re.I))
@@ -148,7 +154,7 @@ def prepare_pairs(connection, repo, seeds=None, max_seeds=20, pool_size=5):
         cases.append({'seed': number, 'query': query, 'older_candidates': candidate_count, 'reviewer': '',
                       'pairs': [{'candidate': candidate, 'relationship': 'unreviewed', 'reason': '',
                                  'evidence': links.get((number, candidate), [])} for candidate in sorted(pool)]})
-    return {'version': 1, 'kind': 'report_pairs', 'repository': repo,
+    return {'version': 1, 'kind': 'report_pairs', 'repository': repo, 'query_strategy': 'focused',
             'description': 'Explicit links are weak relationship evidence. Human causal labels remain unreviewed.',
             'records': records, 'cases': cases}
 
@@ -169,7 +175,7 @@ def evaluate_pairs(dataset, k=5):
     finally:
         check.close()
     by_number = {record['number']: record for record in records}
-    seen, results = set(), []
+    seen, results, label_counts = set(), [], Counter()
     for case in cases:
         if not isinstance(case, dict) or type(case.get('seed')) is not int or case['seed'] not in by_number or case['seed'] in seen:
             raise ValueError('Each case needs a unique seed present in the corpus.')
@@ -198,19 +204,27 @@ def evaluate_pairs(dataset, k=5):
                 linked.add(number)
             labels[number] = label
         positive = {number for number, label in labels.items() if label in ('same_cause', 'recurrence')}
+        recurrent = {number for number, label in labels.items() if label == 'recurrence'}
+        label_counts.update(labels.values())
         result = {'seed': seed['number'], 'known_linked_pairs': len(linked),
-                  'reviewed_causal_pairs': len(positive), 'methods': {}}
+                  'reviewed_causal_pairs': len(positive), 'reviewed_recurrence_pairs': len(recurrent),
+                  'relationship_counts': dict(Counter(labels.values())), 'methods': {}}
         for method, weight in METHODS.items():
-            query, ranked, candidate_count = rank_reports(records, repo, seed, k, weight)
+            query, ranked, candidate_count = rank_reports(records, repo, seed, k, weight,
+                                                         dataset.get('query_strategy', 'legacy'))
             numbers = [record['number'] for record in ranked]
-            unresolved = sum(labels.get(number, 'unreviewed') in ('unreviewed', 'uncertain') for number in numbers)
+            # Similar symptoms neither prove nor exclude a common cause.
+            unresolved = sum(labels.get(number, 'unreviewed') in
+                             ('unreviewed', 'uncertain', 'shared_symptoms') for number in numbers)
             relevant_ranks = [i for i, number in enumerate(numbers, 1) if number in linked]
             result['query'], result['older_candidates'] = query, candidate_count
             result['methods'][method] = {
                 'returned': numbers, 'unresolved_results': unresolved,
+                'returned_relationship_counts': dict(Counter(labels.get(n, 'unreviewed') for n in numbers)),
                 'known_link_recall_at_k': len(set(numbers) & linked) / len(linked) if linked else None,
                 'known_link_reciprocal_rank': 1 / relevant_ranks[0] if relevant_ranks else (0 if linked else None),
                 'reviewed_causal_recall_at_k': len(set(numbers) & positive) / len(positive) if positive else None,
+                'reviewed_recurrence_recall_at_k': len(set(numbers) & recurrent) / len(recurrent) if recurrent else None,
                 'reviewed_causal_precision_at_k': len(set(numbers) & positive) / k
                 if not unresolved and any(label not in ('unreviewed', 'uncertain') for label in labels.values()) else None,
             }
@@ -221,5 +235,16 @@ def evaluate_pairs(dataset, k=5):
                   if case['methods'][method]['known_link_recall_at_k'] is not None]
         summary[method] = {'cases_with_known_links': len(values),
                            'mean_known_link_recall_at_k': sum(values) / len(values) if values else None}
+        for metric, count_name in (
+                ('reviewed_causal_recall_at_k', 'cases_with_reviewed_causal_positives'),
+                ('reviewed_causal_precision_at_k', 'cases_with_resolved_causal_precision'),
+                ('reviewed_recurrence_recall_at_k', 'cases_with_reviewed_recurrence_positives')):
+            scores = [case['methods'][method][metric] for case in results
+                      if case['methods'][method][metric] is not None]
+            summary[method][count_name] = len(scores)
+            summary[method]['mean_' + metric] = sum(scores) / len(scores) if scores else None
     return {'repository': repo, 'corpus_size': len(records), 'k': k, 'summary': summary, 'cases': results,
-            'limitations': 'Retrospective current text; older candidates only. Known links measure link recovery, not recurring bugs. Unlinked pairs are not assumed unrelated.'}
+            'query_strategy': dataset.get('query_strategy', 'legacy'),
+            'relationship_counts': {label: label_counts[label] for label in sorted(RELATIONSHIPS)},
+            'review': dataset.get('review', {'method': 'Not specified'}),
+            'limitations': 'Retrospective current text; older candidates only. Scores describe retrieval against supplied labels, not classifier accuracy or independent ground truth. Known links measure link recovery, not recurring bugs. Causal recall covers labeled positives only; precision excludes cases with unresolved returned pairs, including shared symptoms. No recurrence positives means recurrence recall is null, not zero. Unlinked pairs are not assumed unrelated.'}

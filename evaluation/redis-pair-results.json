@@ -5,11 +5,23 @@
   "summary": {
     "bm25_baseline": {
       "cases_with_known_links": 10,
-      "mean_known_link_recall_at_k": 0.7
+      "mean_known_link_recall_at_k": 0.7,
+      "cases_with_reviewed_causal_positives": 3,
+      "mean_reviewed_causal_recall_at_k": 1.0,
+      "cases_with_resolved_causal_precision": 5,
+      "mean_reviewed_causal_precision_at_k": 0.08,
+      "cases_with_reviewed_recurrence_positives": 0,
+      "mean_reviewed_recurrence_recall_at_k": null
     },
     "title_weighted_bm25": {
       "cases_with_known_links": 10,
-      "mean_known_link_recall_at_k": 0.7
+      "mean_known_link_recall_at_k": 0.7,
+      "cases_with_reviewed_causal_positives": 3,
+      "mean_reviewed_causal_recall_at_k": 1.0,
+      "cases_with_resolved_causal_precision": 5,
+      "mean_reviewed_causal_precision_at_k": 0.08,
+      "cases_with_reviewed_recurrence_positives": 0,
+      "mean_reviewed_recurrence_recall_at_k": null
     }
   },
   "cases": [
@@ -17,6 +29,10 @@
       "seed": 7607,
       "known_linked_pairs": 1,
       "reviewed_causal_pairs": 0,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 6
+      },
       "methods": {
         "bm25_baseline": {
           "returned": [
@@ -26,11 +42,15 @@
             4268,
             4695
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 0,
+          "returned_relationship_counts": {
+            "unrelated": 5
+          },
           "known_link_recall_at_k": 1.0,
           "known_link_reciprocal_rank": 1.0,
           "reviewed_causal_recall_at_k": null,
-          "reviewed_causal_precision_at_k": null
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": 0.0
         },
         "title_weighted_bm25": {
           "returned": [
@@ -40,11 +60,15 @@
             4268,
             4695
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 0,
+          "returned_relationship_counts": {
+            "unrelated": 5
+          },
           "known_link_recall_at_k": 1.0,
           "known_link_reciprocal_rank": 1.0,
           "reviewed_causal_recall_at_k": null,
-          "reviewed_causal_precision_at_k": null
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": 0.0
         }
       },
       "query": "make fails exception executing client tail such file directory line invoked within server procedure lindex argv set uplevel srv killing still running master data",
@@ -54,6 +78,11 @@
       "seed": 7704,
       "known_linked_pairs": 1,
       "reviewed_causal_pairs": 0,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 5,
+        "shared_symptoms": 2
+      },
       "methods": {
         "bm25_baseline": {
           "returned": [
@@ -63,10 +92,15 @@
             7540,
             7657
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 2,
+          "returned_relationship_counts": {
+            "shared_symptoms": 2,
+            "unrelated": 3
+          },
           "known_link_recall_at_k": 0.0,
           "known_link_reciprocal_rank": 0,
           "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
           "reviewed_causal_precision_at_k": null
         },
         "title_weighted_bm25": {
@@ -77,10 +111,15 @@
             7540,
             7657
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 2,
+          "returned_relationship_counts": {
+            "shared_symptoms": 2,
+            "unrelated": 3
+          },
           "known_link_recall_at_k": 0.0,
           "known_link_reciprocal_rank": 0,
           "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
           "reviewed_causal_precision_at_k": null
         }
       },
@@ -91,6 +130,10 @@
       "seed": 7879,
       "known_linked_pairs": 1,
       "reviewed_causal_pairs": 0,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 7
+      },
       "methods": {
         "bm25_baseline": {
           "returned": [
@@ -100,11 +143,15 @@
             5305,
             3016
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 0,
+          "returned_relationship_counts": {
+            "unrelated": 5
+          },
           "known_link_recall_at_k": 1.0,
           "known_link_reciprocal_rank": 1.0,
           "reviewed_causal_recall_at_k": null,
-          "reviewed_causal_precision_at_k": null
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": 0.0
         },
         "title_weighted_bm25": {
           "returned": [
@@ -114,11 +161,15 @@
             5305,
             7004
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 0,
+          "returned_relationship_counts": {
+            "unrelated": 5
+          },
           "known_link_recall_at_k": 1.0,
           "known_link_reciprocal_rank": 1.0,
           "reviewed_causal_recall_at_k": null,
-          "reviewed_causal_precision_at_k": null
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": 0.0
         }
       },
       "query": "redismodule unblockclient behaviour not match documentation client callback privdata reply timeout function zig issue something use blocking blockclientonkeys unblocking",
@@ -128,6 +179,11 @@
       "seed": 7880,
       "known_linked_pairs": 1,
       "reviewed_causal_pairs": 0,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 5,
+        "shared_symptoms": 1
+      },
       "methods": {
         "bm25_baseline": {
           "returned": [
@@ -137,10 +193,15 @@
             4371,
             7704
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 1,
+          "returned_relationship_counts": {
+            "shared_symptoms": 1,
+            "unrelated": 4
+          },
           "known_link_recall_at_k": 1.0,
           "known_link_reciprocal_rank": 1.0,
           "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
           "reviewed_causal_precision_at_k": null
         },
         "title_weighted_bm25": {
@@ -151,10 +212,15 @@
             4371,
             7704
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 1,
+          "returned_relationship_counts": {
+            "shared_symptoms": 1,
+            "unrelated": 4
+          },
           "known_link_recall_at_k": 1.0,
           "known_link_reciprocal_rank": 1.0,
           "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
           "reviewed_causal_precision_at_k": null
         }
       },
@@ -165,6 +231,10 @@
       "seed": 8828,
       "known_linked_pairs": 1,
       "reviewed_causal_pairs": 0,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 7
+      },
       "methods": {
         "bm25_baseline": {
           "returned": [
@@ -174,11 +244,15 @@
             7662,
             7657
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 0,
+          "returned_relationship_counts": {
+            "unrelated": 5
+          },
           "known_link_recall_at_k": 0.0,
           "known_link_reciprocal_rank": 0,
           "reviewed_causal_recall_at_k": null,
-          "reviewed_causal_precision_at_k": null
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": 0.0
         },
         "title_weighted_bm25": {
           "returned": [
@@ -188,11 +262,15 @@
             7662,
             7657
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 0,
+          "returned_relationship_counts": {
+            "unrelated": 5
+          },
           "known_link_recall_at_k": 0.0,
           "known_link_reciprocal_rank": 0,
           "reviewed_causal_recall_at_k": null,
-          "reviewed_causal_precision_at_k": null
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": 0.0
         }
       },
       "query": "make fails ubuntu tests unit networking tcl ready testing ziplist list set type restore lpos linkedlist blmove left right existing key blpop",
@@ -202,6 +280,11 @@
       "seed": 10198,
       "known_linked_pairs": 1,
       "reviewed_causal_pairs": 0,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 5,
+        "shared_symptoms": 1
+      },
       "methods": {
         "bm25_baseline": {
           "returned": [
@@ -211,10 +294,15 @@
             8924,
             7986
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 1,
+          "returned_relationship_counts": {
+            "unrelated": 4,
+            "shared_symptoms": 1
+          },
           "known_link_recall_at_k": 1.0,
           "known_link_reciprocal_rank": 0.25,
           "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
           "reviewed_causal_precision_at_k": null
         },
         "title_weighted_bm25": {
@@ -225,10 +313,15 @@
             9160,
             7986
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 1,
+          "returned_relationship_counts": {
+            "unrelated": 4,
+            "shared_symptoms": 1
+          },
           "known_link_recall_at_k": 1.0,
           "known_link_reciprocal_rank": 0.3333333333333333,
           "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
           "reviewed_causal_precision_at_k": null
         }
       },
@@ -239,6 +332,12 @@
       "seed": 10950,
       "known_linked_pairs": 1,
       "reviewed_causal_pairs": 0,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 4,
+        "uncertain": 1,
+        "shared_symptoms": 1
+      },
       "methods": {
         "bm25_baseline": {
           "returned": [
@@ -248,10 +347,16 @@
             8706,
             8351
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 2,
+          "returned_relationship_counts": {
+            "unrelated": 3,
+            "shared_symptoms": 1,
+            "uncertain": 1
+          },
           "known_link_recall_at_k": 1.0,
           "known_link_reciprocal_rank": 0.3333333333333333,
           "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
           "reviewed_causal_precision_at_k": null
         },
         "title_weighted_bm25": {
@@ -262,10 +367,16 @@
             8706,
             8351
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 2,
+          "returned_relationship_counts": {
+            "unrelated": 3,
+            "shared_symptoms": 1,
+            "uncertain": 1
+          },
           "known_link_recall_at_k": 1.0,
           "known_link_reciprocal_rank": 0.3333333333333333,
           "reviewed_causal_recall_at_k": null,
+          "reviewed_recurrence_recall_at_k": null,
           "reviewed_causal_precision_at_k": null
         }
       },
@@ -275,7 +386,13 @@
     {
       "seed": 11104,
       "known_linked_pairs": 1,
-      "reviewed_causal_pairs": 0,
+      "reviewed_causal_pairs": 1,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 4,
+        "same_cause": 1,
+        "uncertain": 1
+      },
       "methods": {
         "bm25_baseline": {
           "returned": [
@@ -285,10 +402,16 @@
             10346,
             9257
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 1,
+          "returned_relationship_counts": {
+            "unrelated": 3,
+            "same_cause": 1,
+            "uncertain": 1
+          },
           "known_link_recall_at_k": 1.0,
           "known_link_reciprocal_rank": 0.5,
-          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_recall_at_k": 1.0,
+          "reviewed_recurrence_recall_at_k": null,
           "reviewed_causal_precision_at_k": null
         },
         "title_weighted_bm25": {
@@ -299,10 +422,16 @@
             10346,
             9257
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 1,
+          "returned_relationship_counts": {
+            "unrelated": 3,
+            "same_cause": 1,
+            "uncertain": 1
+          },
           "known_link_recall_at_k": 1.0,
           "known_link_reciprocal_rank": 0.5,
-          "reviewed_causal_recall_at_k": null,
+          "reviewed_causal_recall_at_k": 1.0,
+          "reviewed_recurrence_recall_at_k": null,
           "reviewed_causal_precision_at_k": null
         }
       },
@@ -312,7 +441,12 @@
     {
       "seed": 14441,
       "known_linked_pairs": 2,
-      "reviewed_causal_pairs": 0,
+      "reviewed_causal_pairs": 1,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 7,
+        "same_cause": 1
+      },
       "methods": {
         "bm25_baseline": {
           "returned": [
@@ -322,11 +456,16 @@
             8538,
             8601
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 0,
+          "returned_relationship_counts": {
+            "same_cause": 1,
+            "unrelated": 4
+          },
           "known_link_recall_at_k": 0.0,
           "known_link_reciprocal_rank": 0,
-          "reviewed_causal_recall_at_k": null,
-          "reviewed_causal_precision_at_k": null
+          "reviewed_causal_recall_at_k": 1.0,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": 0.2
         },
         "title_weighted_bm25": {
           "returned": [
@@ -336,11 +475,16 @@
             8538,
             8601
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 0,
+          "returned_relationship_counts": {
+            "same_cause": 1,
+            "unrelated": 4
+          },
           "known_link_recall_at_k": 0.0,
           "known_link_reciprocal_rank": 0,
-          "reviewed_causal_recall_at_k": null,
-          "reviewed_causal_precision_at_k": null
+          "reviewed_causal_recall_at_k": 1.0,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": 0.2
         }
       },
       "query": "fails illumos gmake clean szilard projekt dev null true directory export home cli modules src entering check tests",
@@ -349,7 +493,12 @@
     {
       "seed": 16085,
       "known_linked_pairs": 1,
-      "reviewed_causal_pairs": 0,
+      "reviewed_causal_pairs": 1,
+      "reviewed_recurrence_pairs": 0,
+      "relationship_counts": {
+        "unrelated": 5,
+        "same_cause": 1
+      },
       "methods": {
         "bm25_baseline": {
           "returned": [
@@ -359,11 +508,16 @@
             10578,
             13554
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 0,
+          "returned_relationship_counts": {
+            "same_cause": 1,
+            "unrelated": 4
+          },
           "known_link_recall_at_k": 1.0,
           "known_link_reciprocal_rank": 1.0,
-          "reviewed_causal_recall_at_k": null,
-          "reviewed_causal_precision_at_k": null
+          "reviewed_causal_recall_at_k": 1.0,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": 0.2
         },
         "title_weighted_bm25": {
           "returned": [
@@ -373,16 +527,42 @@
             10578,
             13554
           ],
-          "unresolved_results": 5,
+          "unresolved_results": 0,
+          "returned_relationship_counts": {
+            "same_cause": 1,
+            "unrelated": 4
+          },
           "known_link_recall_at_k": 1.0,
           "known_link_reciprocal_rank": 1.0,
-          "reviewed_causal_recall_at_k": null,
-          "reviewed_causal_precision_at_k": null
+          "reviewed_causal_recall_at_k": 1.0,
+          "reviewed_recurrence_recall_at_k": null,
+          "reviewed_causal_precision_at_k": 0.2
         }
       },
       "query": "cross listpack read aborts after loading rdb form entry server length wide data stream cli boundary unstable but lpvalidatenext default same",
       "older_candidates": 666
     }
   ],
-  "limitations": "Retrospective current text; older candidates only. Known links measure link recovery, not recurring bugs. Unlinked pairs are not assumed unrelated."
+  "query_strategy": "legacy",
+  "relationship_counts": {
+    "recurrence": 0,
+    "same_cause": 3,
+    "shared_symptoms": 5,
+    "uncertain": 2,
+    "unrelated": 55,
+    "unreviewed": 0
+  },
+  "review": {
+    "date": "2026-11-15",
+    "method": "AI-assisted close reading of frozen report text",
+    "independent_human_review": false,
+    "split": "development",
+    "original_pairs_reviewed": 55,
+    "additional_pairs": 10,
+    "scope": "Reported fault relationships, not proof that unrelated reports can share no hidden defect. Different failing operations with explicit evidence support negatives; ambiguous causes remain uncertain.",
+    "evidence": "Review excerpts use zero-based Python string offsets into frozen bodies. Full bodies remain authoritative. GitHub link evidence is preserved separately and is not inflated by review citations.",
+    "recurrence_rule": "Require evidence of a shared cause, an effective intervening fix, and the later failure in a version containing that fix. Duplicate reports, persistent bugs, incomplete fixes, and newly introduced regressions alone do not qualify.",
+    "limitations": "Review was not blinded to candidate selection or earlier aggregate rankings. No original Redis bugs were reproduced. No new comments, fixes, or attachment contents are frozen here; unsupported diagnoses remain unresolved. All cases are development cases, not a held-out test set."
+  },
+  "limitations": "Retrospective current text; older candidates only. Scores describe retrieval against supplied labels, not classifier accuracy or independent ground truth. Known links measure link recovery, not recurring bugs. Causal recall covers labeled positives only; precision excludes cases with unresolved returned pairs, including shared symptoms. No recurrence positives means recurrence recall is null, not zero. Unlinked pairs are not assumed unrelated."
 }
