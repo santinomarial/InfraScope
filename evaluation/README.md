@@ -117,3 +117,16 @@ python3 infrascope.py prepare-eval --repo redis/redis \
 This snapshots all currently stored issues for that repository and creates unreviewed judgments for each query. Existing files are never overwritten, protecting completed labels. Choose a manageable collection size before exporting.
 
 Use this first sample to develop the method. Before claiming that a change improves retrieval generally, label additional queries that were not used to tune the method and evaluate on those separately.
+
+## Review the pairs in a browser
+
+Open **Independent review** in the sidebar or visit `/?view=blind-review` on the running app. An independent reviewer reads both frozen reports, chooses a relationship and explains it. Download the JSON to keep a draft or submit the completed review. Restore the draft in the same view to continue. Each browser session starts with the blank packet.
+
+After all 20 judgments, **Compare my completed review** reveals agreement and disagreements with the original AI-assisted development annotations. To compare against fresh OpenAI predictions on exactly the same text, the project operator can run the following and upload the resulting JSON under **Compare a model run**. The command uses the shell’s configured OpenAI key and model, sends the frozen issue text, and can make up to 20 billable requests.
+
+```sh
+python3 infrascope.py judge-pairs --dataset evaluation/human-review-20.json \
+  --model "$OPENAI_MODEL" --limit 20 --output data/blind-model-run.json
+```
+
+The comparison checks pair identity and evidence packets and reports how many of the 20 pairs have predictions. A partial run has a smaller denominator. The sample supports a pair-classification experiment; measuring ranking improvements requires a separately labeled retrieval pool.

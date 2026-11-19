@@ -1,10 +1,34 @@
 # InfraScope
 
-InfraScope helps developers investigating a Redis bug find older reports, inspect discussions and linked fixes, and read their history in one sourced timeline. It collects GitHub data into SQLite and retrieves candidates with BM25. An optional OpenAI judge now proposes relationships and reranks those candidates using cited excerpts. Its conclusions remain hypotheses for review; the project has not demonstrated reliable recurrence detection.
+InfraScope helps developers investigating a GitHub issue find older reports, inspect discussions and linked fixes, and read their history in one sourced timeline. It collects GitHub data into SQLite and retrieves candidates with BM25. An optional OpenAI judge now proposes relationships and reranks those candidates using cited excerpts. Its conclusions remain hypotheses for review; the project has not demonstrated reliable recurrence detection.
 
 ## Start here
 
-Use Python 3.10+ with SQLite FTS5. No third-party Python packages are required. From the repository folder:
+Open the visual workspace locally. From the repository folder, using Python 3.10+ with SQLite FTS5:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-ui.txt
+.venv/bin/python -m streamlit run streamlit_app.py
+```
+
+Visit **http://localhost:8501**, paste a GitHub repository URL or `owner/name`, and click **Open repository**. InfraScope collects the latest page of activity (up to 100 records before filtering pull requests). Choose a report and click **Investigate this issue** to fetch its discussion and compare it with older stored reports. You can also paste an issue URL directly. If the sample contains no issues and none are saved locally, InfraScope compares file changes across up to ten recent commits, groups repeated changes to timing or toolchain settings, and links each finding to its commits. Private repositories require a local `GITHUB_TOKEN` with access to the repository and the relevant data.
+
+The optional **Offline demo** opens a packaged Redis example. See [example sources](examples/README.md).
+
+### Provide AI review for visitors
+
+Set the key once on the machine hosting InfraScope. In Streamlit Community Cloud, choose `streamlit_app.py` as the main file and paste these settings into the app’s **Secrets** settings. For a local server, put the same settings in `.streamlit/secrets.toml`, which Git ignores.
+
+```toml
+[openai]
+api_key = "YOUR_PROJECT_API_KEY"
+model = "gpt-4.1-mini"
+```
+
+Restart the app after configuring secrets. Visitors open the hosted URL, check **Classify and rerank with AI**, and investigate an issue. OpenAI charges the owner’s project for the requests. A separate installation needs its own server configuration. The server also accepts `OPENAI_API_KEY` and `OPENAI_MODEL` as environment variables. Set `INFRASCOPE_DB` on the host to override the default SQLite file.
+
+The terminal workflow remains available without third-party Python packages:
 
 ```sh
 python3 infrascope.py collect --repo redis/redis --max-pages 3
@@ -45,5 +69,7 @@ Similar symptoms, links, and merged PRs do not establish a shared cause or an ef
 ```sh
 python3 -m unittest discover -s tests -v
 ```
+
+Use `.venv/bin/python` instead of `python3` to also run the Streamlit workflow tests.
 
 [Advanced commands](docs/commands.md) · [Judge and reranking](docs/judge.md) · [Peer-feedback changes](docs/peer-feedback.md) · [Pair review](evaluation/pair-review.md) · [Initial prototype video](https://drive.google.com/file/d/14HszA3YG7QWqkB0JsHzaSAVKNvOWK7Ds/view?usp=sharing)

@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 from evaluation import write_dataset
-from judge import fingerprint
+from judge import LABELS, build_packet, fingerprint
 from relationships import evaluate_pairs, prepare_pairs, known_pairs
 from storage import connect_database, save_issues
 
@@ -74,6 +74,34 @@ def compare_human(reference, reviewed):
             'exact_agreement_with_ai': agreement / total if total else None,
             'confusion': [{'ai': a, 'human': b, 'count': n} for (a, b), n in sorted(confusion.items())],
             'limitations': 'The reviewer must be an actual independent person. A filled reviewer field alone cannot verify independence. Agreement is not truth.'}
+
+
+def compare_blind_predictions(template, reviewed, run):
+    """Score only predictions made on exactly the frozen text the reviewer read."""
+    if (run.get('kind') != 'pair_judge_run' or run.get('version') != 1 or run.get('dry_run')
+            or run.get('dataset_sha256') != fingerprint(template)):
+        raise ValueError('Select a model prediction run made from the original blind packet.')
+    records = {row['number']: row for row in template['records']}
+    human = {(c['seed'], p['candidate']): p for c in reviewed['cases'] for p in c['pairs']}
+    eligible = {(c['seed'], p['candidate']) for c in template['cases'] for p in c['pairs']}
+    if set(human) != eligible or any(p['relationship'] not in LABELS for p in human.values()):
+        raise ValueError('Complete all blind judgments before comparing predictions.')
+    rows = []
+    seen = set()
+    for entry in run['predictions']:
+        key = entry['seed'], entry['candidate']
+        if key not in eligible:
+            continue  # The retrieval pool may include extra, unlabeled candidates.
+        model = entry['judgment']
+        expected = build_packet(template['repository'], records[key[0]], records[key[1]])
+        if (key in seen or entry['packet'] != expected or model.get('packet_sha256') != fingerprint(expected)
+                or model.get('relationship') not in LABELS):
+            raise ValueError('A prediction is duplicated or does not match the frozen report evidence.')
+        seen.add(key)
+        rows.append({'pair': f'#{key[0]} / #{key[1]}', 'human': human[key]['relationship'],
+                     'model': model['relationship'], 'human_reason': human[key]['reason'],
+                     'model_reason': model['rationale']})
+    return rows
 
 
 def reserve_holdout(dataset, count=8):

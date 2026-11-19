@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 
 
 REPO = r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+'
-ENDPOINT = rf'/repos/{REPO}/(?:issues|(?:issues|pulls)/[1-9][0-9]*(?:/comments|/timeline)?)'
+ENDPOINT = rf'/repos/{REPO}/(?:commits(?:/[0-9a-f]{{40,64}})?|issues|(?:issues|pulls)/[1-9][0-9]*(?:/comments|/timeline)?)'
 
 
 def normalize_repository(value):
@@ -51,6 +51,8 @@ def request_json(path, token=None, params=None):
                 or (error.code == 403 and error_headers.get('X-RateLimit-Remaining') == '0')):
             raise RuntimeError(f'GitHub rate-limited the request; retry {rate_limit_reset(error_headers)}. '
                                'Setting GITHUB_TOKEN raises the limit.') from error
+        if error.code == 409 and path.endswith('/commits'):
+            return [], False  # GitHub returns 409 for an empty repository.
         if error.code == 403:
             raise RuntimeError(f'GitHub denied access to {path}. Check GITHUB_TOKEN permissions.') from error
         if error.code == 404:
@@ -111,3 +113,33 @@ def fetch_issue_year(repo, year, limit=100, label='class:bug', token=None, bug_t
                 'capped': more or response['total_count'] > len(records),
                 'incomplete_results': response['incomplete_results']}
     return records, coverage
+
+def starting_issues(repo, token=None):
+    """Get one page of issues, including reports buried behind recent pull requests."""
+    repo = normalize_repository(repo)
+    batch, more = fetch_pages(f'/repos/{repo}/issues', 1, token,
+                              {'state': 'all', 'sort': 'created', 'direction': 'desc'})
+    issues = [record for record in batch if 'pull_request' not in record]
+    if issues or not more:
+        return issues
+    result, _ = request_json('/search/issues', token, {
+        'q': f'repo:{repo} is:issue', 'sort': 'created', 'order': 'desc', 'per_page': 100})
+    if not isinstance(result, dict) or not isinstance(result.get('items'), list):
+        raise ValueError('Invalid issue search response from GitHub.')
+    if result.get('incomplete_results') and not result['items']:
+        raise RuntimeError('GitHub could not finish the issue search. Try opening the repository again.')
+    for record in result['items']:
+        if (not isinstance(record, dict) or 'pull_request' in record or
+                not str(record.get('html_url', '')).lower().startswith(f'https://github.com/{repo}/issues/')):
+            raise ValueError('GitHub returned an issue outside the selected repository.')
+    return result['items']
+
+
+def recent_commits(repo, token=None):
+    records, _ = request_json(f'/repos/{normalize_repository(repo)}/commits', token, {'per_page': 10})
+    if not isinstance(records, list):
+        raise ValueError('Invalid commit list from GitHub.')
+    return [(item['sha'], item['commit']['message'].splitlines()[0][:180])
+            for item in records if isinstance(item, dict)
+            and re.fullmatch(r'[0-9a-f]{40,64}', str(item.get('sha', '')))
+            and isinstance(item.get('commit'), dict) and item['commit'].get('message')]

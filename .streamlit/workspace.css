@@ -1,0 +1,52 @@
+:root {
+  --ink: #111;
+  --muted: #545454;
+  --line: #dedede;
+  --surface: #f3f3f3;
+}
+[data-testid="stAppViewContainer"], [data-testid="stMain"] :is(h1,h2,h3,h4) {
+  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+}
+[data-testid="stHeader"] {background: #000; color: white;}
+[data-testid="stHeader"]::before {
+  content: "InfraScope"; position: absolute; left: 3.7rem; top: 50%;
+  transform: translateY(-50%); color: white; font: 500 23px/1 "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: -1.3px; pointer-events: none;
+}
+[data-testid="stHeader"] button {color: white; background: transparent;}
+[data-testid="stHeader"] [data-testid="stIconMaterial"] {color: white;}
+[data-testid="stHeader"] button:hover {color: white; background: #333;}
+.block-container {max-width: 1100px; padding-top: 5rem; padding-bottom: 4rem;}
+[data-testid="stMain"] h1 {font-size: clamp(28px, 3vw, 36px); font-weight: 650; line-height: 1.15; letter-spacing: -.03em;}
+[data-testid="stMain"] h2 {font-size: clamp(24px, 2.5vw, 32px); font-weight: 700; line-height: 1.12; letter-spacing: -.045em;}
+[data-testid="stMain"] h3 {font-size: 23px; letter-spacing: -.035em;}
+.repo-header {padding: 2px 0 12px;}
+[data-testid="stMain"] .repo-path {font-size: clamp(25px, 3.5vw, 43px); padding: 0; line-height: 1.2; overflow-wrap: anywhere;}
+.repo-path span {color: #999;}
+.repo-path a {color: var(--ink); text-decoration: none;}
+.repo-path a:first-child {font-weight: 450;}
+.repo-path a:hover {text-decoration: underline;}
+.st-key-workspace {padding-bottom: 10px; border-bottom: 1px solid var(--line);}
+.st-key-workspace [role="radiogroup"] {gap: 4px; flex-wrap: wrap;}
+.st-key-workspace label {margin: 0; padding: 8px 14px; border-radius: 24px; cursor: pointer;}
+.st-key-workspace label:hover {background: var(--surface);}
+.st-key-workspace label:has(input:checked) {background: var(--ink); color: white;}
+.st-key-workspace label:has(input:checked) p {color: white;}
+.st-key-workspace [data-testid="stRadioOption"] > div > div:first-child {display: none;}
+.st-key-workspace label:focus-within {outline: 2px solid #555; outline-offset: 2px;}
+[data-testid="stMetric"] {padding: 16px 20px; border-radius: 12px; background: var(--surface);}
+[data-testid="stMetricValue"] {font-weight: 650; font-variant-numeric: tabular-nums;}
+[data-testid="stBaseButton-primaryFormSubmit"] {background: #000; border-color: #000; color: #fff; padding: .55rem 1.2rem; font-weight: 600;}
+[data-testid="stBaseButton-primaryFormSubmit"]:hover {background: #333; border-color: #333; color: #fff;}
+[data-testid="stSidebar"] {border-right: 1px solid var(--line);}
+.pill {background: #eee; color: #333; padding: 4px 10px; font-size: 13px; font-weight: 600; border-radius: 30px;}
+.timeline-card {position: relative; margin-left: 8px; border-left: 2px solid #111; padding: 0 0 16px 22px;}
+.timeline-card::before {position: absolute; content: ''; left: -7px; top: 3px; width: 12px; height: 12px; border: 3px solid #111; background: white; border-radius: 50%; box-sizing: border-box;}
+.timeline-date {font-size: 12px; color: var(--muted);}
+.timeline-title {font-size: 17px; font-weight: 650; margin: 6px 0;}
+.timeline-copy {font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;}
+.timeline-card a {color: var(--ink); text-underline-offset: 3px; font-size: 13px;}
+@media (max-width: 640px) {
+  .block-container {padding-top: 5rem;}
+  .st-key-workspace label {padding: 7px 9px;}
+}

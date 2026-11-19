@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 import json
+import os
 
 from history import (build_events, collect_history, github_url, load_history, markdown_text,
                      save_history, timestamp)
@@ -25,12 +26,12 @@ def get_snapshot(connection, repo, number, max_pages, max_links, token, offline,
 
 
 def trace_report(connection, repo, number, limit=3, max_pages=1, max_links=3,
-                 token=None, offline=False, refresh=False, judge_model=None):
+                 token=None, offline=False, refresh=False, judge_model=None, *, judge_api_key=None):
     if judge_model:
-        import os
         if offline:
             raise ValueError('--offline cannot be combined with a live judge.')
-        if not os.environ.get('OPENAI_API_KEY'):
+        judge_api_key = judge_api_key or os.environ.get('OPENAI_API_KEY')
+        if not judge_api_key:
             raise ValueError('Set OPENAI_API_KEY before requesting a live judge.')
     seed = get_snapshot(connection, repo, number, max_pages, max_links, token, offline, refresh)
     records = snapshot_records(connection, repo)
@@ -67,28 +68,54 @@ def trace_report(connection, repo, number, limit=3, max_pages=1, max_links=3,
               'comparisons': comparisons, 'histories': histories, 'failures': failures,
               'conclusion': 'Recurrence is unconfirmed. Check root cause, affected versions, reproduction steps, and fix effectiveness.'}
     if judge_model:
-        import os
-        from judge import build_packet, call_openai
-        from judge_evaluation import PRIORITY
-        candidate_records = {r['number']: r for r in candidates}
-        for comparison in comparisons:
-            packet = build_packet(repo, seed['issue'], candidate_records[comparison['number']], by_number)
-            try:
-                comparison['judge'] = call_openai(packet, judge_model, os.environ.get('OPENAI_API_KEY'))
-                comparison['judge_packet'] = packet
-            except RuntimeError as error:
-                comparison['judge_error'] = str(error)
-                break  # Preserve work and avoid spending on repeated provider failures.
-        if comparisons and all('judge' in c for c in comparisons):
-            comparisons.sort(key=lambda c: PRIORITY[c['judge']['relationship']])
-        result['judge_model'] = judge_model
+        apply_review(result, judge_model, judge_api_key, {r['number']: r for r in candidates})
+    save_investigation(connection, result)
+    return result
+
+
+def apply_review(result, model, api_key, records):
+    from judge import build_packet, call_openai
+    from judge_evaluation import PRIORITY
+
+    histories = {h['number']: h for h in result['histories']}
+    seed = histories[result['seed']]['issue']
+    for candidate in result['comparisons']:
+        if result.get('judge_model') == model and 'judge' in candidate:
+            continue
+        candidate.pop('judge_error', None)
+        number = candidate['number']
+        record = histories[number]['issue'] if number in histories else records[number]
+        packet = build_packet(result['repository'], seed, record, histories)
+        try:
+            candidate['judge'] = call_openai(packet, model, api_key)
+            candidate['judge_packet'] = packet
+        except RuntimeError as error:
+            candidate['judge_error'] = str(error)
+            break
+    if all('judge' in c for c in result['comparisons']):
+        result['comparisons'].sort(key=lambda c: PRIORITY[c['judge']['relationship']])
+    result['judge_model'] = model
+
+
+def review_saved(connection, repo, number, model, api_key):
+    result = load_investigation(connection, repo, number)
+    if result.get('judge_model') != model:
+        for candidate in result['comparisons']:
+            for field in ('judge', 'judge_packet', 'judge_error'):
+                candidate.pop(field, None)
+    records = {r['number']: r for r in snapshot_records(connection, repo)}
+    apply_review(result, model, api_key, records)
+    save_investigation(connection, result)
+    return result
+
+
+def save_investigation(connection, result):
     with connection:
         connection.execute('''CREATE TABLE IF NOT EXISTS investigations (
             repository TEXT NOT NULL, seed INTEGER NOT NULL, payload TEXT NOT NULL,
             PRIMARY KEY(repository,seed))''')
         connection.execute('INSERT INTO investigations VALUES (?,?,?) ON CONFLICT(repository,seed) '
-                           'DO UPDATE SET payload=excluded.payload', (repo, number, json.dumps(result)))
-    return result
+                           'DO UPDATE SET payload=excluded.payload', (result['repository'], result['seed'], json.dumps(result)))
 
 
 def load_investigation(connection, repo, number):
