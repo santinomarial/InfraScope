@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 import sqlite3
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -15,6 +16,7 @@ from github import fetch_issues, starting_issues
 from commit_review import findings, review
 from history import github_url, markdown_text
 from investigation import trace_report, render_investigation, review_saved, load_investigation
+from investigation_notes import render_discussion
 from retrieval import search_issues
 from storage import connect_database, save_issues
 from ui_data import ROOT, repository_target, issue_repository, parse_issue, collection_stats, latest_saved, load_demo, combined_events, event_category
@@ -115,12 +117,42 @@ def render_matches(result):
 def render_timeline(result):
     events, undated = combined_events(result)
     category = st.selectbox('Show timeline activity', ['All activity', 'Reports', 'Discussion', 'Pull requests', 'Other activity'])
-    selected = [e for e in events if category == 'All activity' or event_category(e) == category]
-    st.caption(f'{len(selected)} events · chronological order · duplicate observations combined')
+    number = st.selectbox('Report history', [None] + [s['number'] for s in result['histories']],
+                          format_func=lambda n: 'All reports' if n is None else f'#{n}')
+
+    def visible(event):
+        return ((number is None or number in event['reports'])
+                and (category == 'All activity' or event_category(event) == category))
+
+    selected = [e for e in events if visible(e)]
+    undated = [e for e in undated if visible(e)]
+    if selected:
+        rows = [{'report': f'#{lane}', 'when': event['date'], 'label_time': short_date(event['date']),
+                 'action': event_category(event),
+                 'title': event['title'], 'source': event['url']}
+                for event in selected for lane in event['reports'] if number is None or number == lane]
+        seed = next(s['issue'] for s in result['histories'] if s['number'] == result['seed'])
+        axis = alt.Axis(labelOverlap=True)
+        points = alt.Chart(pd.DataFrame(rows)).mark_point(
+            size=130, filled=True, color='#222', opacity=0.8, cursor='pointer'
+        ).encode(
+            x=alt.X('when:T', title='Time (UTC)', scale=alt.Scale(type='utc'), axis=axis),
+            y=alt.Y('report:N', title='Report history', sort=None),
+            shape=alt.Shape('action:N', title='Activity'),
+            href='source:N', tooltip=[alt.Tooltip('report:N', title='History'),
+                alt.Tooltip('label_time:N', title='Time'), alt.Tooltip('title:N', title='Event')])
+        opening = alt.Chart(pd.DataFrame([{'opened': seed['created_at']}])).mark_rule(
+            strokeDash=[4, 4], color='#777'
+        ).encode(x=alt.X('opened:T', scale=alt.Scale(type='utc')))
+        chart = (opening + points).properties(height=max(100, 36 * len({r['report'] for r in rows})))
+        st.altair_chart(chart, width='stretch', alt='GitHub events plotted by date and report history.')
+        st.caption(f'Dashed line: issue #{result["seed"]} opened. Select a marker to open its GitHub source.')
+    st.caption(f'{len(selected)} dated events · chronological order · duplicate observations combined')
     for event in selected:
         text = event.get('text') or ''
         excerpt = text[:420] + ('…' if len(text) > 420 else '')
-        st.html(f'''<div class="timeline-card"><div class="timeline-date">{html.escape(short_date(event['date']))} · {html.escape(event_category(event))}</div>
+        reports = ', '.join(f'#{n}' for n in event['reports'])
+        st.html(f'''<div class="timeline-card"><div class="timeline-date">{html.escape(short_date(event['date']))} · {html.escape(event_category(event))} · History of {reports}</div>
 <div class="timeline-title">{html.escape(event['title'])}</div>
 <div class="timeline-copy">{html.escape(excerpt)}</div>
 <a href="{html.escape(github_url(event['url'], 'https://github.com/' + result['repository']), quote=True)}" target="_blank" rel="noopener noreferrer">Open source ↗</a></div>''')
@@ -171,11 +203,16 @@ def render_result(connection, result, model, api_key):
     st.markdown(f'[Open saved investigation](?{query})')
     st.download_button('Download investigation ↓', render_investigation(result),
                        file_name=f'infrascope-{result["repository"].replace("/", "-")}-{result["seed"]}.md', mime='text/markdown')
-    matches, timeline, coverage = st.tabs(['Matching reports', 'Evidence timeline', 'Coverage & limits'])
+    matches, timeline, discussion, coverage = st.tabs(
+        ['Matching reports', 'Evidence timeline', 'Discussion', 'Coverage & limits'],
+        default='Discussion' if st.query_params.get('view') == 'discussion' else 'Matching reports',
+        key=f'report-tabs-{result["repository"]}-{result["seed"]}')
     with matches:
         render_matches(result)
     with timeline:
         render_timeline(result)
+    with discussion:
+        render_discussion(connection, result, query)
     with coverage:
         st.markdown('**Search terms**')
         st.code(result['query'], language=None, wrap_lines=True)

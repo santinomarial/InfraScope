@@ -61,12 +61,12 @@ def combined_events(result):
     dated, undated = {}, {}
     for snapshot in result['histories']:
         entries, unknown, _ = build_events(snapshot)
-        for event in entries:
-            key = event.get('event_id') or (event['date'], event['url'], event['title'])
-            dated.setdefault(key, event)
-        for event in unknown:
-            key = event.get('event_id') or (event['url'], event['title'])
-            undated.setdefault(key, event)
+        for group, observations in ((dated, entries), (undated, unknown)):
+            for event in observations:
+                key = event['event_id']
+                stored = group.setdefault(key, {**event, 'reports': []})
+                if snapshot['number'] not in stored['reports']:
+                    stored['reports'].append(snapshot['number'])
     return sorted(dated.values(), key=lambda e: (instant(e['date']), e['title'])), list(undated.values())
 
 
@@ -76,6 +76,7 @@ def event_category(event):
         return 'Pull requests'
     if title.startswith('Comment'):
         return 'Discussion'
-    if 'opened:' in title:
+    if ('opened:' in title or title.startswith(('Report closed', 'GitHub event: closed',
+                                               'GitHub event: reopened'))):
         return 'Reports'
     return 'Other activity'

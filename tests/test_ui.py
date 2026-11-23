@@ -7,6 +7,9 @@ import unittest
 from unittest.mock import patch
 
 from ui_data import parse_issue
+from storage import connect_database
+from investigation import load_investigation, save_investigation
+from contextlib import closing
 
 try:
     from streamlit.testing.v1 import AppTest
@@ -129,6 +132,42 @@ class BrowserWorkflowTests(unittest.TestCase):
         self.assertEqual(judge.call_args.args[1:], ('host-model', fake_key))
         self.assertNotIn(fake_key, str(self.app.session_state['result']))
         self.assertFalse(os.environ['OPENAI_API_KEY'])
+
+    def test_shared_source_thread_across_sessions_and_shortlist_changes(self):
+        self.demo()
+        self.assertTrue(self.app.get('vega_lite_chart'))
+        source = 'https://github.com/redis/redis/issues/16078'
+        scope = 'notes-redis/redis-16085'
+        self.app.selectbox(key=scope).set_value(source).run()
+        next(w for w in self.app.text_input if w.label == 'Display name').set_value('Santino')
+        next(w for w in self.app.selectbox if w.label == 'Post type').set_value('Suggested remedy')
+        self.app.text_area[0].set_value('Test loading an older snapshot.')
+        self.button('Post to discussion').click().run()
+        self.assertFalse(self.app.exception)
+        self.assertEqual(self.app.text_area[0].value, '')
+
+        # Refresh the saved investigation with a different shortlist before a colleague joins.
+        with closing(connect_database(os.environ['INFRASCOPE_DB'])) as db:
+            case = load_investigation(db, 'redis/redis', 16085)
+            case['comparisons'] = []
+            case['histories'] = [s for s in case['histories'] if s['number'] == 16085]
+            case['histories'][0]['linked'] = []
+            save_investigation(db, case)
+        colleague = AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'streamlit_app.py'))
+        colleague.secrets['openai'] = {'api_key': ''}
+        colleague.query_params.update(repo='redis/redis', issue='16085', view='discussion', source=source)
+        colleague.run()
+        self.assertFalse(colleague.exception)
+        self.assertEqual(colleague.selectbox(key=scope).value, source)
+        self.assertTrue(any(t.value == 'Test loading an older snapshot.' for t in colleague.text))
+        next(w for w in colleague.text_input if w.label == 'Display name').set_value('Reviewer')
+        next(w for w in colleague.selectbox if w.label == 'Post type').set_value('Test result')
+        colleague.text_area[0].set_value('Reproduced with the older file.')
+        next(b for b in colleague.button if b.label == 'Post to discussion').click().run()
+        self.app.run()
+        self.assertTrue(any(t.value == 'Reproduced with the older file.' for t in self.app.text))
+        self.app.selectbox(key=scope).set_value('https://github.com/redis/redis/issues/16085').run()
+        self.assertFalse(any(t.value == 'Reproduced with the older file.' for t in self.app.text))
 
     def test_collection_chart_and_failed_collection(self):
         self.demo()
