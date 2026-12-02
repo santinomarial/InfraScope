@@ -49,13 +49,16 @@ class BrowserWorkflowTests(unittest.TestCase):
         return next(b for b in self.app.button if b.label == label)
 
     def demo(self):
-        self.button('Try saved example · #16085').click().run()
+        self.button('Try an example').click().run()
         self.assertFalse(self.app.exception)
         self.assertFalse(self.app.error)
 
     def test_saved_example_timeline_and_invalid_request(self):
         self.demo()
         result = self.app.session_state['result']
+        self.assertFalse(any(t.key == 'repository_entry' for t in self.app.text_input))
+        self.assertFalse(self.app.metric)
+        self.assertTrue(any(c.value.startswith('Top match · #16078') for c in self.app.caption))
         self.assertEqual(result['seed'], 16085)
         self.assertEqual(result['comparisons'][0]['number'], 16078)
         self.assertTrue(result['comparisons'][0]['explicit_references'])
@@ -79,9 +82,9 @@ class BrowserWorkflowTests(unittest.TestCase):
         self.app.button(key=f'choose_{rows[0]["number"]}').click().run()
         self.assertFalse(self.app.exception)
         self.assertEqual(self.app.text_input(key='issue_input').value, str(rows[0]['number']))
-        self.app.text_input(key='repository_entry').set_value('other/repo')
+        self.app.text_input(key='issue_input').set_value('other/repo')
         with patch('github.starting_issues', return_value=[]), patch('github.recent_commits', return_value=[]):
-            self.button('Open repository').click().run()
+            self.button('Continue →').click().run()
         self.assertIsNone(self.app.session_state['result'])
         self.assertFalse(self.app.exception)
 
@@ -108,7 +111,7 @@ class BrowserWorkflowTests(unittest.TestCase):
                      created_at='2025-03-01T00:00:00Z', updated_at='2025-03-01T00:00:00Z')
         self.app.text_input(key='repository_entry').set_value(repo)
         with patch('github.starting_issues', return_value=[issue]) as collect:
-            self.button('Open repository').click().run()
+            self.button('Open in InfraScope').click().run()
         self.assertEqual(collect.call_args.args[0], repo)
         # The recent sample has no older reports; GitHub search supplies one.
         older = dict(issue, number=1, title='Slow builds after cache change', body='Builds take hours',

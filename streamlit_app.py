@@ -74,11 +74,12 @@ def select_demo():
 
 def render_matches(result):
     records = {s['number']: s['issue'] for s in result['histories']}
-    for candidate in result['comparisons']:
+    for rank, candidate in enumerate(result['comparisons'], start=1):
         with st.container(border=True):
             left, right = st.columns([5, 1])
             with left:
-                st.caption(f'#{candidate["number"]}  ·  Opened {candidate["created_at"][:10]}')
+                label = 'Top match · ' if rank == 1 else ''
+                st.caption(f'{label}#{candidate["number"]}  ·  Opened {candidate["created_at"][:10]}')
                 st.markdown(f'#### {clean(candidate["title"])}')
             with right:
                 st.link_button('Open GitHub ↗', github_url(candidate['url'], 'https://github.com/' + result['repository']))
@@ -169,23 +170,11 @@ def render_timeline(result):
                 st.markdown(f'- {clean(event["title"])} · [Source]({event["url"]})')
 
 
-def render_result(connection, result, model, api_key):
-    st.divider()
-    seed = next(s['issue'] for s in result['histories'] if s['number'] == result['seed'])
-    st.caption(f'Investigation · #{result["seed"]}  ·  Generated {short_date(result["created_at"])}')
-    st.subheader(seed['title'])
-    finding = st.empty()
-    columns = st.columns(3)
-    columns[0].metric('Older reports searched', f'{result["eligible_older_reports"]:,}')
-    columns[1].metric('Candidate reports', len(result['comparisons']))
-    columns[2].metric('Candidate histories saved', f'{sum(c["history_available"] for c in result["comparisons"])} / {len(result["comparisons"])}')
+def render_review(connection, result, model, api_key):
     candidates = result['comparisons']
     reviewed = sum('judge' in c for c in candidates)
     scope = review_scope(result, model)
     pending = len(scope[-1])
-    st.subheader('AI review')
-    if notice := st.session_state.pop('review_notice', None):
-        st.warning(notice)
     if not candidates:
         st.info('No matching reports to compare. Collect more issues or choose another report.')
     elif api_key and pending:
@@ -200,20 +189,43 @@ def render_result(connection, result, model, api_key):
                     result = load_investigation(connection, result['repository'], result['seed'])
                 st.session_state['result'] = result
             st.rerun()
-    finding.info(case_conclusion(result))
+    elif not api_key and pending:
+        st.caption('AI review requires an OpenAI key on the server.')
     error = next((c['judge_error'] for c in candidates if c.get('judge_error')), None)
     if error:
         st.error(f'Review stopped after {reviewed} of {len(candidates)} comparisons. {error}')
     elif reviewed:
         st.success(f"{result['judge_model']} reviewed {reviewed} of {len(candidates)} matches.")
-    for c in candidates:
-        if 'judge' in c:
-            st.markdown(f"**#{c['number']}** · {clean(c['title'])}")
-            st.write(judgment_summary(c['judge']))
+
+
+def render_result(connection, result, model, api_key, *, change_issue=None):
+    seed = next(s['issue'] for s in result['histories'] if s['number'] == result['seed'])
+    candidates = result['comparisons']
+    saved = sum(c['history_available'] for c in candidates)
     query = urlencode({'repo': result['repository'], 'issue': result['seed']})
-    st.markdown(f'[Open saved investigation](?{query})')
-    st.download_button('Download investigation ↓', render_investigation(result),
-                       file_name=f'infrascope-{result["repository"].replace("/", "-")}-{result["seed"]}.md', mime='text/markdown')
+    issue_url = github_url(seed['html_url'], f'https://github.com/{result["repository"]}/issues/{result["seed"]}')
+    st.caption(f'{result["repository"]} · [Issue #{result["seed"]}]({issue_url})')
+    st.header(seed['title'], anchor=False)
+    st.html(f'<p class="case-finding">{html.escape(case_conclusion(result))}</p>')
+    st.caption(f'{result["eligible_older_reports"]:,} older reports searched · '
+               f'{len(candidates)} shortlisted · {saved}/{len(candidates)} histories saved')
+    if notice := st.session_state.pop('review_notice', None):
+        st.warning(notice)
+    with st.container(horizontal=True, gap='small', key='case-actions'):
+        if change_issue:
+            with st.popover('Change issue', key=f'change-issue-{query}-{result["created_at"]}'):
+                change_issue()
+        else:
+            st.link_button('Change issue', '/')
+        with st.popover('AI review'):
+            render_review(connection, result, model, api_key)
+        with st.popover('Share & export'):
+            st.markdown(f'[Open saved investigation](?{query})')
+            st.download_button('Download investigation', render_investigation(result),
+                               file_name=f'infrascope-{result["repository"].replace("/", "-")}-{result["seed"]}.md',
+                               mime='text/markdown')
+    if change_issue and st.session_state.get('last_error'):
+        st.error(st.session_state['last_error'])
     matches, timeline, discussion, coverage = st.tabs(
         ['Matching reports', 'Evidence timeline', 'Discussion', 'Coverage & limits'],
         default='Discussion' if st.query_params.get('view') == 'discussion' else 'Matching reports',
@@ -225,6 +237,7 @@ def render_result(connection, result, model, api_key):
     with discussion:
         render_discussion(connection, result, query)
     with coverage:
+        st.caption(f'Investigation generated {short_date(result["created_at"])}')
         st.markdown('**Search terms**')
         st.code(result['query'] or 'No usable keyword terms.', language=None, wrap_lines=True)
         if result.get('discovery'):
@@ -246,10 +259,8 @@ def render_result(connection, result, model, api_key):
         st.info('A link, a closed issue, or a merged pull request does not establish an effective fix. Missing evidence does not establish that a bug never occurred.')
 
 
-def investigate(connection, repo, use_ai, model, api_key):
+def issue_form(connection, repo, use_ai, model, api_key):
     st.session_state.setdefault('issue_input', '')
-    st.header('Investigate an issue', anchor=False)
-    st.caption('Paste a repository link to choose an issue, or enter an issue number to investigate it.')
     with st.form('investigation_form'):
         left, right = st.columns([3, 1])
         with left:
@@ -283,18 +294,22 @@ def investigate(connection, repo, use_ai, model, api_key):
                                       discover=discover and not example)
             st.session_state['result'] = result
             st.session_state['last_error'] = None
+            st.rerun()
         except (ValueError, RuntimeError, OSError, sqlite3.Error) as error:
             st.session_state['last_error'] = str(error)
-    if st.session_state.get('last_error'):
-        st.error(st.session_state['last_error'])
-        if 'No saved investigation' in st.session_state['last_error']:
-            st.caption('Turn off “Use saved evidence only” to fetch this issue from GitHub.')
-        return
+
+
+def investigate(connection, repo, use_ai, model, api_key):
     result = st.session_state.get('result')
     if result:
-        render_result(connection, result, model, api_key)
+        render_result(connection, result, model, api_key,
+                      change_issue=lambda: issue_form(connection, repo, use_ai, model, api_key))
     else:
-        st.info('Enter a repository link or choose an issue to investigate.')
+        st.caption(repo)
+        st.header('Investigate an issue', anchor=False)
+        issue_form(connection, repo, use_ai, model, api_key)
+        if error := st.session_state.get('last_error'):
+            st.error(error)
 
 
 def search(connection, repo):
@@ -420,6 +435,18 @@ def collection(connection, repo):
                 st.error(str(error))
 
 
+def repository_form(*, show_example=False):
+    with st.form('open_repo', border=False):
+        st.text_input('GitHub repository or issue', key='repository_entry',
+                      placeholder='https://github.com/owner/repository/issues/123')
+        with st.container(horizontal=True, gap='small'):
+            st.form_submit_button('Open in InfraScope', type='primary', on_click=open_target, args=('repository_entry',))
+            if show_example:
+                st.form_submit_button('Try an example', on_click=select_demo)
+    if error := st.session_state.get('entry_error'):
+        st.error(error)
+
+
 def main():
     if st.query_params.get('view') == 'blind-review':
         from blind_review_ui import show_review
@@ -448,31 +475,25 @@ def main():
             if not saved_repo:
                 raise ValueError('A saved investigation link needs a GitHub repository.')
             number = parse_issue(st.query_params['issue'], saved_repo)
-            st.markdown('[Open another repository](/)')
             with closing(connect_database(database)) as connection:
                 result = load_investigation(connection, saved_repo, number)
                 render_result(connection, result, model, api_key)
             return
         repo = st.session_state.get('repo_input')
         if not repo:
-            st.title('Open a repository')
-        else:
-            owner, name = map(html.escape, repo.split('/'))
-            st.html(f'''<header class="repo-header"><h1 class="repo-path">
-              <a href="https://github.com/{owner}" target="_blank" rel="noopener">{owner}</a>
-              <span>/</span><a href="https://github.com/{owner}/{name}" target="_blank" rel="noopener">{name}</a>
-            </h1></header>''')
-        with st.form('open_repo', border=False):
-            st.text_input('GitHub repository or issue', key='repository_entry', placeholder='https://github.com/owner/repository')
-            st.form_submit_button('Open repository', on_click=open_target, args=('repository_entry',), type='primary')
-        if st.session_state.get('entry_error'):
-            st.error(st.session_state['entry_error'])
-        if not repo:
-            with st.expander('Offline demo'):
-                st.button('Try saved example · #16085', on_click=select_demo)
+            st.title('Investigate a GitHub issue')
+            st.write('Find earlier reports and check whether the same bug has returned.')
+            repository_form(show_example=True)
             return
         page = st.radio('Workspace', ['Investigate', 'Search reports', 'Collection'],
                         key='workspace', horizontal=True, width='stretch', label_visibility='collapsed')
+        if page != 'Investigate':
+            owner, name = map(html.escape, repo.split('/'))
+            st.html(f'<header class="repo-header"><h1 class="repo-path">'
+                    f'<a href="https://github.com/{owner}">{owner}</a> <span>/</span> '
+                    f'<a href="https://github.com/{owner}/{name}">{name}</a></h1></header>')
+            with st.popover('Change repository'):
+                repository_form()
         db = Path(database).expanduser().resolve()
         scope = (str(db), repo)
         with closing(connect_database(db)) as connection:

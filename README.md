@@ -9,16 +9,20 @@ Open the visual workspace locally. From the repository folder, using Python 3.10
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-ui.txt
-.venv/bin/python -m streamlit run streamlit_app.py
+.venv/bin/python -m streamlit run streamlit_app.py --server.address 127.0.0.1
 ```
 
-Visit **http://localhost:8501**, paste a GitHub repository URL or `owner/name`, and click **Open repository**. InfraScope collects the latest page of activity (up to 100 records before filtering pull requests). Choose a report and click **Investigate this issue** to fetch its discussion and compare it with older reports. InfraScope also asks GitHub search for older reports that share the issue's words, so matches are not limited to the recent sample. Turn this off under **Collection options**. You can also paste an issue URL directly. If the sample contains no issues and none are saved locally, InfraScope compares file changes across up to ten recent commits, groups repeated changes to timing or toolchain settings, and links each finding to its commits. Private repositories require a local `GITHUB_TOKEN` with access to the repository and the relevant data.
+Visit **http://localhost:8501**, paste a GitHub repository URL or `owner/name`, and click **Open in InfraScope**. InfraScope collects the latest page of activity (up to 100 records before filtering pull requests). Choose a report and click **Investigate this issue** to fetch its discussion and compare it with older reports. InfraScope also asks GitHub search for older reports that share the issue's words, so matches are not limited to the recent sample. Turn this off under **Collection options**. You can also paste an issue URL directly. If the sample contains no issues and none are saved locally, InfraScope compares file changes across up to ten recent commits, groups repeated changes to timing or toolchain settings, and links each finding to its commits. Private repositories require a local `GITHUB_TOKEN` with access to the repository and the relevant data.
 
 An investigation gives priority to older issues referenced in the report, discussion, or timeline, including references that share no keywords. It fills remaining places with keyword matches. Each new result shows how InfraScope selected it. The finding at the top summarizes the evidence for this shortlist and identifies any possible recurrence for source review.
 
 The **Evidence timeline** plots dated events for each report and marks when the issue under investigation opened. Select a marker to inspect its GitHub source. In **Discussion**, choose a report or pull request and post a comment, suggested remedy, or test result under a display name. The shareable discussion link opens that thread for other engineers on the same running server. Posts live in its SQLite database and appear in open threads within about five seconds. To collaborate across computers, use a shared deployment with persistent storage. Display names are self-reported.
 
-The optional **Offline demo** opens a packaged Redis example. See [example sources](examples/README.md).
+**Try an example** opens a packaged Redis investigation. The result starts with the finding and the top matching report. Use **Change issue** to investigate another report or adjust collection settings, **AI review** to review the matches, and **Share & export** to reopen or download the investigation. See [example sources](examples/README.md).
+
+### Deploy on Streamlit Community Cloud
+
+Select the repository, branch `main`, and entrypoint `streamlit_app.py`. The host installs the UI from `requirements.txt`. After deployment, open **Try an example**, then paste a public GitHub issue URL to check live collection. Community Cloud local files can be lost when the app restarts or redeploys. For durable discussions and investigation links, host the app with a persistent volume and point `INFRASCOPE_DB` at a SQLite file on that volume.
 
 ### Provide AI review for visitors
 
