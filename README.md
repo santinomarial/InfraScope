@@ -12,7 +12,9 @@ python3 -m venv .venv
 .venv/bin/python -m streamlit run streamlit_app.py
 ```
 
-Visit **http://localhost:8501**, paste a GitHub repository URL or `owner/name`, and click **Open repository**. InfraScope collects the latest page of activity (up to 100 records before filtering pull requests). Choose a report and click **Investigate this issue** to fetch its discussion and compare it with older stored reports. You can also paste an issue URL directly. If the sample contains no issues and none are saved locally, InfraScope compares file changes across up to ten recent commits, groups repeated changes to timing or toolchain settings, and links each finding to its commits. Private repositories require a local `GITHUB_TOKEN` with access to the repository and the relevant data.
+Visit **http://localhost:8501**, paste a GitHub repository URL or `owner/name`, and click **Open repository**. InfraScope collects the latest page of activity (up to 100 records before filtering pull requests). Choose a report and click **Investigate this issue** to fetch its discussion and compare it with older reports. InfraScope also asks GitHub search for older reports that share the issue's words, so matches are not limited to the recent sample. Turn this off under **Collection options**. You can also paste an issue URL directly. If the sample contains no issues and none are saved locally, InfraScope compares file changes across up to ten recent commits, groups repeated changes to timing or toolchain settings, and links each finding to its commits. Private repositories require a local `GITHUB_TOKEN` with access to the repository and the relevant data.
+
+An investigation gives priority to older issues referenced in the report, discussion, or timeline, including references that share no keywords. It fills remaining places with keyword matches. Each new result shows how InfraScope selected it. The finding at the top summarizes the evidence for this shortlist and identifies any possible recurrence for source review.
 
 The **Evidence timeline** plots dated events for each report and marks when the issue under investigation opened. Select a marker to inspect its GitHub source. In **Discussion**, choose a report or pull request and post a comment, suggested remedy, or test result under a display name. The shareable discussion link opens that thread for other engineers on the same running server. Posts live in its SQLite database and appear in open threads within about five seconds. To collaborate across computers, use a shared deployment with persistent storage. Display names are self-reported.
 
@@ -38,7 +40,7 @@ python3 infrascope.py trace --repo redis/redis --issue 16085 --candidates 5
 python3 infrascope.py case-report --repo redis/redis --issue 16085 --output data/investigation.md
 ```
 
-Collection and tracing contact GitHub; results depend on the bounded sample. `case-report` reads the saved investigation offline. Output files must be new. Databases and generated reports stay in ignored `data/`. Set `GITHUB_TOKEN` locally if you need a higher GitHub rate limit.
+Collection and tracing contact GitHub. `trace` also searches GitHub for older reports that share the seed's words (`--no-discover` skips this). Results still depend on a bounded sample. `case-report` reads the saved investigation offline. Output files must be new. Databases and generated reports stay in ignored `data/`. Set `GITHUB_TOKEN` locally if you need a higher GitHub rate limit.
 
 For model-assisted classification and reranking, configure `OPENAI_API_KEY` and replace `YOUR_MODEL_ID` with your chosen OpenAI model:
 
@@ -60,7 +62,7 @@ The collector, search, timelines, and judge integration have automated offline t
 | Raw-link recall | 0.70 | 10 cases; includes incidental references |
 | Recurrence recall | Not defined | No recurrence positives |
 
-These numbers describe agreement with provisional development annotations, not general accuracy. The new query cleanup retains all three labeled causal matches, but introduces unreviewed candidates, so its causal precision is unresolved. **The live LLM comparison has not run: no API key is configured.** A blind 20-pair human review and eight reserved unlinked seed cases are prepared but unlabeled. Details and reproducible commands are in the [evaluation guide](evaluation/README.md).
+These numbers measure the keyword methods against provisional development annotations. They do not measure the live shortlist that uses explicit references. The focused query retains all three labeled causal matches and introduces unreviewed candidates. Individual investigations have used live AI review. The frozen benchmark still lacks a completed live model comparison, independent labels for the 20 blind review pairs, and labels for the eight reserved cases. See the [evaluation guide](evaluation/README.md).
 
 ## Evidence limits
 

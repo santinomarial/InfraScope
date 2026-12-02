@@ -9,6 +9,7 @@ from urllib.parse import quote, urlsplit
 
 import github
 from github import REPO
+from report_text import without_passing_tests
 
 
 def linked_target(event):
@@ -60,7 +61,17 @@ def collect_history(repo, number, max_pages=2, max_links=5, token=None):
     validate_record(issue, number)
     comments, comments_truncated = github.fetch_pages(path + '/comments', max_pages, token)
     events, timeline_truncated = github.fetch_pages(path + '/timeline', max_pages, token)
-    targets = list(dict.fromkeys(target for event in events if (target := linked_target(event))))
+    sources = {}
+    targets = [target for event in events if (target := linked_target(event))]
+    # GitHub timelines need not repeat an outgoing PR link in the report or a comment.
+    pr_reference = re.compile(rf'https://github\.com/{re.escape(repo)}/pull/([1-9][0-9]{{0,18}})\b'
+                              r'|\b(?:PR|pull request)\s+#([1-9][0-9]{0,18})\b', re.I)
+    for entry in [issue, *comments]:
+        for match in pr_reference.finditer(without_passing_tests(entry.get('body'))):
+            target = (repo, 'pulls', int(match[1] or match[2]))
+            sources.setdefault(target, entry.get('html_url') or issue['html_url'])
+            targets.append(target)
+    targets = list(dict.fromkeys(targets))
     targets = [target for target in targets if target != (repo, 'issues', number)]
     # Spend the link budget on likely fixes first: PRs, then same-repository records.
     targets.sort(key=lambda target: (target[1] != 'pulls', target[0] != repo))
@@ -70,6 +81,8 @@ def collect_history(repo, number, max_pages=2, max_links=5, token=None):
         try:
             record, _ = github.request_json(f'/repos/{linked_repo}/{kind}/{linked_number}', token)
             validate_record(record, linked_number, pull=kind == 'pulls')
+            if (linked_repo, kind, linked_number) in sources:
+                target['mention_url'] = sources[linked_repo, kind, linked_number]
             linked.append({**target, 'record': record})
         except (RuntimeError, ValueError) as error:
             warnings.append(f'Could not expand {linked_repo} {kind} #{linked_number}: {error}')
@@ -235,7 +248,7 @@ def render_timeline(snapshot):
              f'- Other activity events omitted from this view: {omitted}.', '',
              'This is a snapshot of explicit GitHub activity, not a complete history or a confirmed recurrence analysis. '
              'A reference, closure, or merge does not prove a shared cause or an effective fix. '
-             'Only cross-references exposed by the timeline are expanded; links written in free text are not followed. '
+             'The linked records below show the references expanded in this snapshot. '
              'Linked reports and PRs are fetched once; their discussions are not crawled recursively. '
              'Comment excerpts reflect their current text, not necessarily what was written originally.', '']
     if snapshot['warnings']:

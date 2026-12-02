@@ -41,8 +41,6 @@ def report_query(record, strategy='focused'):
     body_text = record.get('body') or ''
     body = Counter(words(body_text[:4000] if strategy == 'legacy' else focused_text(body_text)))
     terms = list(dict.fromkeys(title + [word for word, _ in body.most_common(16)]))[:24]
-    if not terms:
-        raise ValueError('Report contains no usable search terms.')
     return ' '.join(terms)
 
 
@@ -63,8 +61,8 @@ def rank_reports(records, repo, seed, limit=5, title_weight=2.0, query_strategy=
     older = [record for record in records if record['number'] != seed['number']
              and instant(record['created_at']) < cutoff]
     query = report_query(seed, query_strategy)
-    if not older:
-        return query, [], 0
+    if not older or not query:
+        return query, [], len(older)
     connection = connect_database(':memory:')
     try:
         # IDs/URLs are not indexed, and references are removed from titles/bodies.

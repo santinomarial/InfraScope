@@ -14,7 +14,7 @@ from history import collect_history, load_history, render_timeline, save_history
 from retrieval import search_issues
 from storage import connect_database, count_issues, find_issues, save_issues
 from relationships import prepare_pairs, evaluate_pairs
-from investigation import trace_report, load_investigation, render_investigation
+from investigation import trace_report, load_investigation, render_investigation, discovery_summary
 from judge import judge_dataset
 from judge_evaluation import evaluate_judge
 
@@ -139,11 +139,15 @@ def run_trace(args):
     try:
         result = trace_report(connection, args.repo, args.issue, args.candidates, args.max_pages,
                               args.max_links, os.environ.get('GITHUB_TOKEN'), args.offline, args.refresh,
-                              args.model if args.judge else None)
+                              args.model if args.judge else None, discover=not args.no_discover)
     finally:
         connection.close()
+    discovery = result.get('discovery')
+    if discovery:
+        print('GitHub search for older reports: ' + discovery_summary(discovery))
     print(f"Combined seed #{args.issue} with {len(result['comparisons'])} older candidates; "
           f"histories unavailable for {len(result['failures'])} candidates.")
+    print(result['conclusion'])
     print('Use case-report with the same --repo, --issue, and --db to inspect the combined timeline.')
 
 
@@ -274,6 +278,8 @@ def build_parser():
     trace.add_argument('--max-links', type=positive_int, default=3)
     trace.add_argument('--offline', action='store_true', help='Use saved histories only; no network requests')
     trace.add_argument('--refresh', action='store_true', help='Refresh histories instead of reusing saved snapshots')
+    trace.add_argument('--no-discover', action='store_true',
+                       help='Do not search GitHub for older related reports; rank stored reports only')
     trace.add_argument('--judge', action='store_true', help='Use OpenAI to classify and rerank candidate pairs (billable)')
     trace.add_argument('--model', default=os.environ.get('OPENAI_MODEL'), help='OpenAI model ID; required with --judge')
     judge = command('judge-pairs', run_judge_pairs, 'Run a bounded pair judge, or prepare evidence without API calls', database=False)

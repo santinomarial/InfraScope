@@ -109,6 +109,20 @@ class HistoryTests(unittest.TestCase):
         self.assertIsNone(history.linked_target(data))
 
     @patch('github.request_json')
+    def test_outgoing_pr_mention_adds_merge_and_preserves_source_within_limit(self, fetch):
+        comment = {'body': 'See PR #2 and https://github.com/demo/demo/pull/2.\n'
+                           '[ok]: regression in PR #5\nhttps://github.com/other/repo/pull/9',
+                   'html_url': 'https://github.com/demo/demo/issues/1#issuecomment-4'}
+        pr = {**record(2), 'html_url': 'https://github.com/demo/demo/pull/2',
+              'merged_at': '2026-01-02T00:00:00Z'}
+        fetch.side_effect = [(record(1), False), ([comment], False), ([], False), (pr, False)]
+        data = history.collect_history('demo/demo', 1)
+        self.assertEqual([link['number'] for link in data['linked']], [2])
+        self.assertEqual(data['linked'][0]['mention_url'], comment['html_url'])
+        self.assertEqual(data['coverage']['discovered_links'], 1)
+        self.assertIn('fix effectiveness unverified', history.render_timeline(data))
+
+    @patch('github.request_json')
     def test_pagination_caps_link_expansion_and_deduplicates_targets(self, fetch):
         fetch.side_effect = [(record(1), False), ([], True),
                              ([cross_reference(), cross_reference(event_id=101),

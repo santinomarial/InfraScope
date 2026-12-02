@@ -5,8 +5,9 @@ import json
 import os
 
 from history import (build_events, collect_history, github_url, load_history, markdown_text,
-                     save_history, timestamp)
-from relationships import instant, rank_reports, reference_evidence, snapshot_records
+                     save_history, validate_record)
+import github
+from relationships import instant, rank_reports, report_query, reference_evidence, snapshot_records
 from storage import save_issues
 
 
@@ -25,8 +26,51 @@ def get_snapshot(connection, repo, number, max_pages, max_links, token, offline,
     return snapshot
 
 
+def discover_older(connection, repo, seed, token):
+    """Add older reports found by GitHub search so candidates are not limited to the local sample."""
+    try:
+        terms = report_query(seed).split()
+        known = {row[0] for row in connection.execute('SELECT number FROM issues WHERE repository=?', (repo,))}
+        records, summary = github.search_older_issues(repo, seed['created_at'], terms, token)
+        save_issues(connection, repo, records)
+        return {**summary, 'new_reports': len({r['number'] for r in records} - known), 'error': None}
+    except (ValueError, RuntimeError, OSError) as error:
+        return {'queries': [], 'returned': 0, 'total_matches': 0, 'incomplete_results': False,
+                'new_reports': 0, 'error': str(error)}
+
+
+def referenced_candidates(connection, repo, seed, max_links, token, fetch_missing):
+    """Follow same-repository issue references before filling the shortlist by text similarity."""
+    sources = reference_evidence(seed['issue'], repo, seed)
+    sources.sort(key=lambda ref: ref['kind'] != 'report_text_reference')
+    numbers = list(dict.fromkeys(ref['to'] if ref['from'] == seed['number'] else ref['from']
+                                 for ref in sources))
+    known = {row[0] for row in connection.execute('SELECT number FROM issues WHERE repository=?', (repo,))}
+    known_prs = {link['number'] for link in seed['linked']
+                 if link['kind'] == 'pulls' and link['repository'] == repo}
+    missing = [n for n in numbers if n not in known and n not in known_prs]
+    to_fetch = missing[:max_links] if fetch_missing else []
+    warnings = []
+    for number in to_fetch:
+        try:
+            record, _ = github.request_json(f'/repos/{repo}/issues/{number}', token)
+            if isinstance(record, dict) and 'pull_request' in record:
+                continue
+            validate_record(record, number)
+            if record['html_url'].lower() != f'https://github.com/{repo}/issues/{number}'.lower():
+                raise ValueError('Reference resolves outside the selected repository.')
+            if instant(record['created_at']) < instant(seed['issue']['created_at']):
+                save_issues(connection, repo, [record])
+        except (ValueError, RuntimeError, OSError) as error:
+            warnings.append(f'Could not read referenced report #{number}: {error}')
+    if len(missing) > len(to_fetch):
+        warnings.append(f'{len(missing) - len(to_fetch)} uncollected references were outside this lookup.')
+    return numbers, warnings
+
+
 def trace_report(connection, repo, number, limit=3, max_pages=1, max_links=3,
-                 token=None, offline=False, refresh=False, judge_model=None, *, judge_api_key=None):
+                 token=None, offline=False, refresh=False, judge_model=None, *, judge_api_key=None,
+                 discover=False):
     if judge_model:
         if offline:
             raise ValueError('--offline cannot be combined with a live judge.')
@@ -34,8 +78,18 @@ def trace_report(connection, repo, number, limit=3, max_pages=1, max_links=3,
         if not judge_api_key:
             raise ValueError('Set OPENAI_API_KEY before requesting a live judge.')
     seed = get_snapshot(connection, repo, number, max_pages, max_links, token, offline, refresh)
+    discovery = discover_older(connection, repo, seed['issue'], token) if discover and not offline else None
+    references, lookup_warnings = referenced_candidates(connection, repo, seed, max_links, token,
+                                                        discover and not offline)
     records = snapshot_records(connection, repo)
-    query, candidates, eligible = rank_reports(records, repo, seed['issue'], limit)
+    query, ranked, eligible = rank_reports(records, repo, seed['issue'], limit)
+    cutoff = instant(seed['issue']['created_at'])
+    older = {r['number']: r for r in records if r['number'] != number and instant(r['created_at']) < cutoff}
+    # Prefer an explicit lead. Within that group prefer a corroborating keyword match.
+    referenced_numbers = set(references).intersection(older)
+    ordered = dict.fromkeys([r['number'] for r in ranked if r['number'] in referenced_numbers]
+                            + [n for n in references if n in referenced_numbers] + [r['number'] for r in ranked])
+    candidates = [older[n] for n in list(ordered)[:limit]]
     histories, failures = [seed], []
     for candidate in candidates:
         try:
@@ -55,9 +109,11 @@ def trace_report(connection, repo, number, limit=3, max_pages=1, max_links=3,
             merged = linked['record'].get('merged_at')
             if linked['kind'] == 'pulls' and merged and instant(merged) < instant(seed['issue']['created_at']):
                 merged_before.append({'repository': linked['repository'], 'number': linked['number'],
-                                      'merged_at': merged, 'url': linked['record']['html_url']})
+                                      'merged_at': merged, 'url': linked['record']['html_url'],
+                                      'mention_url': linked.get('mention_url')})
         comparisons.append({'number': candidate['number'], 'title': candidate['title'],
                             'url': candidate['html_url'], 'created_at': candidate['created_at'],
+                            'selected_by': 'GitHub reference' if candidate['number'] in referenced_numbers else 'Keyword search',
                             'history_available': old is not None, 'explicit_references': pair_links,
                             'referenced_prs_merged_before_seed': merged_before,
                             'assessment': 'explicit_reference_and_prior_merge_require_causal_review' if pair_links and merged_before
@@ -66,7 +122,7 @@ def trace_report(connection, repo, number, limit=3, max_pages=1, max_links=3,
               'created_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
               'eligible_older_reports': eligible, 'candidate_limit': limit,
               'comparisons': comparisons, 'histories': histories, 'failures': failures,
-              'conclusion': 'Recurrence is unconfirmed. Check root cause, affected versions, reproduction steps, and fix effectiveness.'}
+              'discovery': discovery, 'reference_lookup_warnings': lookup_warnings}
     if judge_model:
         apply_review(result, judge_model, judge_api_key, {r['number']: r for r in candidates})
     save_investigation(connection, result)
@@ -110,6 +166,7 @@ def review_saved(connection, repo, number, model, api_key):
 
 
 def save_investigation(connection, result):
+    result['conclusion'] = case_conclusion(result)
     with connection:
         connection.execute('''CREATE TABLE IF NOT EXISTS investigations (
             repository TEXT NOT NULL, seed INTEGER NOT NULL, payload TEXT NOT NULL,
@@ -124,7 +181,65 @@ def load_investigation(connection, repo, number):
                               (repo, number)).fetchone() if exists else None
     if row is None:
         raise ValueError('No combined investigation saved. Run trace first.')
-    return json.loads(row[0])
+    result = json.loads(row[0])
+    result['conclusion'] = case_conclusion(result)
+    return result
+
+
+def case_conclusion(result):
+    """Summarize the checked relationships within this investigation's coverage."""
+    candidates = result['comparisons']
+    if not candidates:
+        if not result['eligible_older_reports']:
+            return 'No older reports were available for comparison. Collect more repository history.'
+        return 'No matching report was found among the older reports searched. The repository may contain other leads.'
+    reviews = {c['number']: c['judge']['relationship'] for c in candidates if 'judge' in c}
+    if not reviews:
+        references = [f'#{c["number"]}' for c in candidates if c.get('explicit_references')]
+        if references:
+            return ('Recurrence is unconfirmed. GitHub links this issue with ' + ', '.join(references)
+                    + '. Check whether a fix for the earlier failure reached the version in this report.')
+        if any(c.get('judge_error') for c in candidates):
+            return 'AI review stopped before completing a comparison. Inspect the evidence or retry the review.'
+        return 'Recurrence is unconfirmed. Compare the shortlisted reports and their fixes, or run AI review.'
+    descriptions = {
+        'recurrence': 'Possible recurrence after an earlier fix',
+        'same_cause': 'Possible shared cause',
+        'shared_symptoms': 'Similar symptoms reported',
+    }
+    for label, description in descriptions.items():
+        numbers = [f'#{n}' for n, value in reviews.items() if value == label]
+        if numbers:
+            finding = description + ' in ' + ', '.join(numbers) + '. '
+            finding += ('Check the fix, affected version, and later failure in the cited sources.'
+                        if label == 'recurrence' else 'A return of the bug after a fix remains unconfirmed.')
+            break
+    else:
+        finding = ('The available evidence leaves the relationship uncertain. Check the citations and missing evidence.'
+                   if 'uncertain' in reviews.values() else 'The review found no supported relationship among the reviewed matches.')
+    if len(reviews) < len(candidates):
+        finding += f' AI review covered {len(reviews)} of {len(candidates)} candidates.'
+    return finding
+
+
+def discovery_summary(discovery):
+    if discovery['error']:
+        return f'Keyword discovery unavailable ({markdown_text(discovery["error"])}). Stored issues and direct references remain eligible.'
+    if not discovery['queries']:
+        return 'No usable keyword query. Checked stored issues and direct references.'
+    note = ' GitHub reported incomplete search results.' if discovery['incomplete_results'] else ''
+    return (f'{discovery["returned"]} older reports returned from {discovery["total_matches"]:,} matches '
+            f'across queries (overlap possible). Newly stored: {discovery["new_reports"]}.{note}')
+
+
+def judgment_summary(judgment):
+    """Explain the displayed result even when the model proposed a stronger label."""
+    accepted = judgment['relationship'].replace('_', ' ')
+    proposed = judgment.get('proposed_relationship', judgment['relationship']).replace('_', ' ')
+    failures = judgment.get('validation_issues', [])
+    if failures:
+        return f'Review result: {accepted}. Model proposal: {proposed}. ' + ' '.join(failures)
+    return f'Model hypothesis: {accepted}.'
 
 
 def render_investigation(result):
@@ -132,16 +247,21 @@ def render_investigation(result):
     lines = [f'# Combined investigation: {repo} #{seed}', '',
              f'Seed: https://github.com/{repo}/issues/{seed}',
              f'Created: {result["created_at"]}', '',
-             f'Search terms: {markdown_text(result["query"])}',
+             f'Search terms: {markdown_text(result["query"]) or "No usable terms."}',
              f'Searched {result["eligible_older_reports"]} stored reports created before the seed; '
-             f'selected up to {result["candidate_limit"]}.', '',
-             '## Findings to review', '', result['conclusion'], '']
+             f'selected up to {result["candidate_limit"]}.', '']
+    discovery = result.get('discovery')
+    if discovery:
+        lines += [f'GitHub search for older reports: {discovery_summary(discovery)}', '']
+    lines += ['## Findings to review', '', case_conclusion(result), '']
     for candidate in result['comparisons']:
         lines += [f'### Earlier report #{candidate["number"]}: {markdown_text(candidate["title"])}', '',
                   f'[Report]({github_url(candidate["url"], "https://github.com/" + repo)})', '',
                   f'- Created: {candidate["created_at"]}; history available: {candidate["history_available"]}.',
                   f'- Explicit references between these reports: {len(candidate["explicit_references"])}.',
                   f'- Referenced PRs merged before the seed: {len(candidate["referenced_prs_merged_before_seed"])}.']
+        if candidate.get('selected_by'):
+            lines.append(f'- Selected by: {candidate["selected_by"]}.')
         for evidence in candidate['explicit_references']:
             lines += [f'- Reference #{evidence["from"]} → #{evidence["to"]}: '
                       f'[evidence]({github_url(evidence["source_url"], "https://github.com/" + repo)}) '
@@ -149,10 +269,12 @@ def render_investigation(result):
         for pr in candidate['referenced_prs_merged_before_seed']:
             lines += [f'- [PR {pr["repository"]} #{pr["number"]}]({github_url(pr["url"], "https://github.com/" + repo)}) '
                       f'merged {pr["merged_at"]}; effectiveness is unverified.']
+            if pr.get('mention_url'):
+                lines.append(f'  [Where the PR was mentioned]({github_url(pr["mention_url"], candidate["url"])})')
         if 'judge' in candidate:
             judgment = candidate['judge']
-            lines += ['', f'**Model hypothesis: {judgment["relationship"]}** ({judgment["status"]}).', '',
-                      markdown_text(judgment['rationale']), '',
+            lines += ['', f'**{markdown_text(judgment_summary(judgment))}**', '',
+                      f'Model reasoning: {markdown_text(judgment["rationale"])}', '',
                       'Citations are checked against supplied text; causal truth still requires review.']
             for citation in judgment['citations']:
                 lines += [f'- [{markdown_text(citation["source_id"])}]({github_url(citation["url"], "https://github.com/" + repo)}) '
@@ -167,7 +289,8 @@ def render_investigation(result):
     lines += ['## Coverage and missing evidence', '',
               'Search uses current stored text, not an exact reconstruction of what was known when the seed opened. '
               'Candidate histories can include later discussion. Reference links and merge dates do not confirm a shared cause. '
-              'Free-text references are shown as evidence; only timeline cross-references are expanded into full records.', '']
+              'Source histories and reference lookups are bounded by the collection settings.', '']
+    lines += [f'- {markdown_text(warning)}' for warning in result.get('reference_lookup_warnings', [])]
     for snapshot in result['histories']:
         coverage = snapshot['coverage']
         lines += [f'- #{snapshot["number"]}, collected {snapshot["collected_at"]}: '

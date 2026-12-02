@@ -15,7 +15,8 @@ import streamlit as st
 from github import fetch_issues, starting_issues
 from commit_review import findings, review
 from history import github_url, markdown_text
-from investigation import trace_report, render_investigation, review_saved, load_investigation
+from investigation import (trace_report, render_investigation, review_saved, load_investigation,
+                           discovery_summary, judgment_summary, case_conclusion)
 from investigation_notes import render_discussion
 from retrieval import search_issues
 from storage import connect_database, save_issues
@@ -82,6 +83,8 @@ def render_matches(result):
             with right:
                 st.link_button('Open GitHub ↗', github_url(candidate['url'], 'https://github.com/' + result['repository']))
             refs = candidate['explicit_references']
+            if candidate.get('selected_by'):
+                st.caption('Selected by ' + candidate['selected_by'])
             st.caption(f'{len(refs)} source references · ' + ('Discussion saved' if candidate['history_available'] else 'Discussion not saved'))
             record = records.get(candidate['number'])
             if record:
@@ -94,12 +97,14 @@ def render_matches(result):
                         st.markdown(f'- #{ref["from"]} → #{ref["to"]}: [View reference]({github_url(ref["source_url"], candidate["url"])})')
                     for pr in candidate['referenced_prs_merged_before_seed']:
                         st.markdown(f'- [PR #{pr["number"]}]({github_url(pr["url"], candidate["url"])}) merged {pr["merged_at"][:10]}. Fix effectiveness is unverified.')
+                        if pr.get('mention_url'):
+                            st.markdown(f'[Where the PR was mentioned]({github_url(pr["mention_url"], candidate["url"])})')
                     st.caption('References are observations, not independent confirmations of a shared cause.')
             if 'judge' in candidate:
                 judgment = candidate['judge']
-                st.markdown(f'**AI hypothesis: {judgment["relationship"].replace("_", " ")}** · {judgment["status"]}')
-                st.markdown(clean(judgment['rationale'], 1600))
+                st.write(judgment_summary(judgment))
                 with st.expander(f'AI citations and missing evidence for #{candidate["number"]}'):
+                    st.markdown(f'**Model reasoning** · {clean(judgment["rationale"], 1600)}')
                     for cite in judgment['citations']:
                         st.markdown(f'> {clean(cite["quote"], 1500)}')
                         st.link_button('Citation source', github_url(cite['url'], candidate['url']))
@@ -109,7 +114,7 @@ def render_matches(result):
             elif 'judge_error' in candidate:
                 st.warning('AI review stopped: ' + candidate['judge_error'])
             else:
-                st.caption('Not AI-reviewed. Keyword matches remain leads for investigation.')
+                st.caption('Awaiting review. Compare the symptoms, versions and any linked fixes.')
     if not result['comparisons']:
         st.info('No older matches were found in this collection. Collect more history or try another report.')
 
@@ -169,8 +174,7 @@ def render_result(connection, result, model, api_key):
     seed = next(s['issue'] for s in result['histories'] if s['number'] == result['seed'])
     st.caption(f'Investigation · #{result["seed"]}  ·  Generated {short_date(result["created_at"])}')
     st.subheader(seed['title'])
-    st.markdown('<span class="pill">Recurrence unconfirmed</span>', unsafe_allow_html=True)
-    st.caption('Review the sources to distinguish similar symptoms, a shared cause, and a bug returning after a fix.')
+    finding = st.empty()
     columns = st.columns(3)
     columns[0].metric('Older reports searched', f'{result["eligible_older_reports"]:,}')
     columns[1].metric('Candidate reports', len(result['comparisons']))
@@ -189,6 +193,7 @@ def render_result(connection, result, model, api_key):
                 st.session_state['result'] = result
             candidates = result['comparisons']
             reviewed = sum('judge' in c for c in candidates)
+    finding.info(case_conclusion(result))
     error = next((c['judge_error'] for c in candidates if c.get('judge_error')), None)
     if error:
         st.error(f'Review stopped after {reviewed} of {len(candidates)} comparisons. {error}')
@@ -196,9 +201,8 @@ def render_result(connection, result, model, api_key):
         st.success(f"{result['judge_model']} reviewed {reviewed} of {len(candidates)} matches.")
     for c in candidates:
         if 'judge' in c:
-            relationship = c['judge']['relationship'].replace('_', ' ')
-            st.markdown(f"**#{c['number']} · {relationship}**")
-            st.write(clean(c['judge']['rationale'], 1600))
+            st.markdown(f"**#{c['number']}** · {clean(c['title'])}")
+            st.write(judgment_summary(c['judge']))
     query = urlencode({'repo': result['repository'], 'issue': result['seed']})
     st.markdown(f'[Open saved investigation](?{query})')
     st.download_button('Download investigation ↓', render_investigation(result),
@@ -215,7 +219,12 @@ def render_result(connection, result, model, api_key):
         render_discussion(connection, result, query)
     with coverage:
         st.markdown('**Search terms**')
-        st.code(result['query'], language=None, wrap_lines=True)
+        st.code(result['query'] or 'No usable keyword terms.', language=None, wrap_lines=True)
+        if result.get('discovery'):
+            st.markdown('**GitHub search for older reports**')
+            st.write(discovery_summary(result['discovery']))
+        for warning in result.get('reference_lookup_warnings', []):
+            st.warning(warning)
         st.caption('Only older reports are candidates. Current text and later discussion make this a retrospective investigation.')
         for snapshot in result['histories']:
             c = snapshot['coverage']
@@ -246,6 +255,9 @@ def investigate(connection, repo, use_ai, model, api_key):
             refresh = st.checkbox('Refresh existing GitHub snapshots', disabled=saved_only and not use_ai)
             pages = st.number_input('Maximum pages per endpoint', min_value=1, max_value=5, value=1)
             links = st.number_input('Maximum linked records per report', min_value=1, max_value=10, value=3)
+            discover = st.checkbox('Search GitHub for older related reports', value=True,
+                                   help='Search GitHub by keyword and look up missing references from this report. '
+                                        'The linked-record limit caps additional reference lookups.')
         submitted = st.form_submit_button('Continue →', type='primary', width='content', on_click=open_target, args=('issue_input',))
     example = st.session_state.pop('demo_requested', False)
     selected = st.session_state.pop('run_issue', False)
@@ -260,7 +272,8 @@ def investigate(connection, repo, use_ai, model, api_key):
                 result = trace_report(connection, repo, number, int(count), int(pages), int(links),
                                       os.environ.get('GITHUB_TOKEN'), True if example else saved_only and not use_ai,
                                       False if example else refresh, None if example or not use_ai else model.strip(),
-                                      judge_api_key=api_key if use_ai and not example else None)
+                                      judge_api_key=api_key if use_ai and not example else None,
+                                      discover=discover and not example)
             st.session_state['result'] = result
             st.session_state['last_error'] = None
         except (ValueError, RuntimeError, OSError, sqlite3.Error) as error:

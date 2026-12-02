@@ -11,7 +11,7 @@ import corpus
 import github
 import infrascope
 from history import save_history
-from investigation import trace_report, render_investigation, load_investigation
+from investigation import case_conclusion, trace_report, render_investigation, load_investigation
 from relationships import (prepare_pairs, evaluate_pairs, rank_reports, report_query,
                            reference_evidence, snapshot_records)
 from storage import connect_database, save_issues
@@ -187,6 +187,97 @@ class FeedbackTests(unittest.TestCase):
         self.assertIn('Recurrence is unconfirmed', report)
         self.assertIn('2019-06-01T00:00:00Z', report)
         self.assertEqual(load_investigation(self.connection, 'demo/demo', 3)['seed'], 3)
+
+    @patch('github.request_json')
+    def test_search_older_issues_splits_operator_groups_and_filters_dates(self, request):
+        old = issue(1, 'Client timeout during reconnect', 2018)
+        newer = issue(9, 'Client timeout during reconnect', 2021)
+        request.side_effect = [({'items': [old, newer], 'total_count': 2, 'incomplete_results': False}, False),
+                               ({'items': [old], 'total_count': 1, 'incomplete_results': True}, False)]
+        terms = ['client', 'timeout', 'reconnect', 'socket', 'retry', 'latency', 'cluster', 'failover', 'x', 'bad term']
+        records, summary = github.search_older_issues('Demo/Demo', '2020-01-01T00:00:00Z', terms)
+        self.assertEqual([r['number'] for r in records], [1])
+        self.assertEqual(summary['total_matches'], 3)
+        self.assertTrue(summary['incomplete_results'])
+        queries = [call.args[2]['q'] for call in request.call_args_list]
+        self.assertEqual(len(queries), 2)
+        for query in queries:
+            self.assertTrue(query.startswith('repo:demo/demo is:issue created:<2020-01-01T00:00:00Z '))
+            self.assertLessEqual(query.count(' OR '), 5)
+        self.assertNotIn('bad term', ' '.join(queries))
+        self.assertNotIn(' x', queries[1])
+
+    @patch('github.request_json')
+    def test_search_older_issues_rejects_other_repositories_and_prs(self, request):
+        foreign = {**issue(1, 'Timeout', 2018), 'html_url': 'https://github.com/other/repo/issues/1'}
+        for item in (foreign, {**issue(1, 'Timeout', 2018), 'pull_request': {}}):
+            request.return_value = ({'items': [item], 'total_count': 1, 'incomplete_results': False}, False)
+            with self.assertRaises(ValueError):
+                github.search_older_issues('demo/demo', '2020-01-01T00:00:00Z', ['timeout'])
+
+    @patch('investigation.collect_history')
+    def test_trace_discovers_older_reports_beyond_the_local_sample(self, fetch):
+        self.connection.execute("DELETE FROM issues WHERE number != 3")
+        found = issue(7, 'Client timeout during reconnect storm', 2017)
+        fetch.side_effect = [history({**self.records[2], 'body': 'Client connection stalled.'}), history(found)]
+        summary = {'queries': ['q'], 'returned': 1, 'total_matches': 40, 'incomplete_results': False}
+        with patch('github.search_older_issues', return_value=([found], summary)) as search:
+            result = trace_report(self.connection, 'demo/demo', 3, limit=1, discover=True)
+        self.assertIn('client', search.call_args.args[2])
+        self.assertEqual([c['number'] for c in result['comparisons']], [7])
+        self.assertEqual(result['discovery']['new_reports'], 1)
+        self.assertIn('1 older reports returned from 40 matches', render_investigation(result))
+
+    def test_direct_mentions_can_supply_the_only_candidate_without_keywords(self):
+        seed = issue(12, 'Bug', 2025, '#7 #8 #9 #10 other/repo#11')
+        earlier = issue(7, 'Unexpected shutdown', 2017)
+        save_history(self.connection, history(seed))
+        save_history(self.connection, history(earlier))
+        pr = {**issue(8, 'Patch', 2018), 'pull_request': {}}
+        future = issue(9, 'Later thread', 2026)
+        with patch('github.request_json', side_effect=[(earlier, False), (pr, False), (future, False)]) as api:
+            case = trace_report(self.connection, 'demo/demo', 12, discover=True)
+        self.assertEqual([call.args[0] for call in api.call_args_list],
+                         [f'/repos/demo/demo/issues/{n}' for n in (7, 8, 9)])
+        self.assertEqual([c['number'] for c in case['comparisons']], [7])
+        self.assertEqual(case['comparisons'][0]['selected_by'], 'GitHub reference')
+        self.assertTrue(case['reference_lookup_warnings'])
+        with patch('github.request_json', side_effect=AssertionError('Offline network request')):
+            offline = trace_report(self.connection, 'demo/demo', 12, offline=True)
+        self.assertEqual(offline['comparisons'], case['comparisons'])
+        self.assertIn('Selected by: GitHub reference', render_investigation(offline))
+
+    def test_summary_uses_accepted_evidence_and_scopes_partial_reviews(self):
+        result = {'comparisons': [], 'eligible_older_reports': 0}
+        self.assertIn('No older reports', case_conclusion(result))
+        result['eligible_older_reports'] = 10
+        self.assertIn('No matching report', case_conclusion(result))
+        result['comparisons'] = [{'number': 7}, {'number': 9}]
+        self.assertIn('unconfirmed', case_conclusion(result))
+        result['comparisons'][1]['judge_error'] = 'interrupted'
+        self.assertIn('review stopped', case_conclusion(result))
+        for label, phrase in [('unrelated', 'no supported relationship'), ('uncertain', 'uncertain'),
+                              ('shared_symptoms', 'Similar symptoms'), ('same_cause', 'Possible shared cause'),
+                              ('recurrence', 'Possible recurrence')]:
+            with self.subTest(label=label):
+                result['comparisons'][0]['judge'] = {'relationship': label, 'proposed_relationship': 'recurrence'}
+                summary = case_conclusion(result)
+                self.assertIn(phrase, summary)
+                self.assertIn('1 of 2', summary)
+                self.assertEqual('Possible recurrence' in summary, label == 'recurrence')
+
+    @patch('investigation.collect_history')
+    def test_trace_continues_when_discovery_fails_and_skips_it_offline(self, fetch):
+        fetch.side_effect = [history(self.records[2]), history(self.records[0])]
+        with patch('github.search_older_issues', side_effect=RuntimeError('GitHub rate-limited')):
+            result = trace_report(self.connection, 'demo/demo', 3, limit=1, discover=True)
+        self.assertEqual(result['comparisons'][0]['number'], 1)
+        self.assertIn('rate-limited', result['discovery']['error'])
+        self.assertIn('Stored issues and direct references remain eligible', render_investigation(result))
+        with patch('github.search_older_issues') as search:
+            offline = trace_report(self.connection, 'demo/demo', 3, limit=1, offline=True, discover=True)
+        search.assert_not_called()
+        self.assertIsNone(offline['discovery'])
 
     @patch('investigation.collect_history')
     def test_trace_reuses_cache_and_reports_missing_offline_histories(self, fetch):

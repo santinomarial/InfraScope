@@ -110,12 +110,23 @@ class BrowserWorkflowTests(unittest.TestCase):
         with patch('github.starting_issues', return_value=[issue]) as collect:
             self.button('Open repository').click().run()
         self.assertEqual(collect.call_args.args[0], repo)
-        with patch('github.request_json', side_effect=[(issue,False), ([],False), ([],False)]):
+        # The recent sample has no older reports; GitHub search supplies one.
+        older = dict(issue, number=1, title='Slow builds after cache change', body='Builds take hours',
+                     html_url=f'https://github.com/{repo}/issues/1', created_at='2023-05-01T00:00:00Z',
+                     updated_at='2023-05-01T00:00:00Z')
+        found = ([older], {'queries': ['q'], 'returned': 1, 'total_matches': 1, 'incomplete_results': False})
+        with patch('github.request_json', side_effect=[(issue,False), ([],False), ([],False),
+                                                        (older,False), ([],False), ([],False)]), \
+                patch('github.search_older_issues', return_value=found) as search:
             self.button('Investigate this issue').click().run()
         self.assertFalse(self.app.exception)
         self.assertFalse(self.app.error)
-        self.assertEqual(self.app.session_state['result']['repository'], repo)
-        self.assertEqual(self.app.session_state['result']['seed'], 3)
+        self.assertEqual(search.call_args.args[:2], (repo, '2025-03-01T00:00:00Z'))
+        result = self.app.session_state['result']
+        self.assertEqual(result['repository'], repo)
+        self.assertEqual(result['seed'], 3)
+        self.assertEqual([c['number'] for c in result['comparisons']], [1])
+        self.assertEqual(result['discovery']['new_reports'], 1)
 
     def test_host_secret_enables_review_without_visitor_credentials(self):
         self.demo()
@@ -126,6 +137,7 @@ class BrowserWorkflowTests(unittest.TestCase):
         self.assertFalse(self.app.checkbox(key='enable_ai').disabled)
         self.app.checkbox(key='enable_ai').check().run()
         next(n for n in self.app.number_input if n.label == 'Candidate reports').set_value(1)
+        next(w for w in self.app.checkbox if w.label == 'Search GitHub for older related reports').uncheck()
         with patch('judge.call_openai', side_effect=RuntimeError('simulated provider failure')) as judge:
             self.button('Continue →').click().run()
         self.assertFalse(self.app.exception)

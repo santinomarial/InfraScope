@@ -89,9 +89,9 @@ python3 infrascope.py trace --repo redis/redis --issue 16085 --candidates 3
 python3 infrascope.py case-report --repo redis/redis --issue 16085 --output data/redis-case-new.md
 ```
 
-`trace` derives a query from the seed report, searches the stored corpus for older reports, and collects their histories. The combined report lists references between reports, linked PRs merged before the seed opened, and one chronological timeline. Shared events appear once. These observations support manual investigation; the tool does not declare a recurrence from timing or keyword similarity alone.
+`trace` searches GitHub for older issues using up to two keyword queries with up to 50 results each. It also follows up to `--max-links` missing issue references from the seed's text, comments and timeline. Only earlier issues from the selected repository qualify. Explicit references take priority, and BM25 supplies the remaining candidates. Each comparison records how it entered the shortlist. `--no-discover` limits candidate selection to collected issues. The report identifies failed or capped lookups.
 
-Saved histories are reused with their collection timestamps shown. Add `--refresh` to retrieve them again, or `--offline` to use saved evidence only. `--max-pages` and `--max-links` apply to each selected report. Missing candidate histories are listed explicitly, and the report's coverage states the number of older records searched. Free-text references are evidence for review; full linked-record expansion still uses GitHub timeline cross-references.
+Saved histories carry a collection timestamp. Use `--refresh` to retrieve them again or `--offline` to use saved evidence. History collection follows timeline cross-references and same-repository PRs explicitly named in a report or comment, within `--max-links` per history. The combined timeline shows when reports opened, what engineers discussed and when linked PRs merged. The case finding distinguishes leads, possible shared causes, and evidence of a possible return after a fix. Check the cited versions and fix before drawing a causal conclusion.
 
 ## Investigate a Report
 

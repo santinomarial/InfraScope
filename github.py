@@ -135,6 +135,46 @@ def starting_issues(repo, token=None):
     return result['items']
 
 
+def search_older_issues(repo, before, terms, token=None, per_query=50, group_size=6):
+    """Ask GitHub search for reports opened before `before` that share the seed's words.
+
+    GitHub allows at most five boolean operators per query, so the terms are split
+    into two OR groups (title-derived terms first). Results are a relevance-ordered
+    lead list, not a complete or unbiased sample of the repository's history.
+    """
+    repo = normalize_repository(repo)
+    cutoff = datetime.fromisoformat(before.replace('Z', '+00:00')).astimezone(timezone.utc)
+    stamp = cutoff.strftime('%Y-%m-%dT%H:%M:%SZ')
+    words = list(dict.fromkeys(t for t in terms if isinstance(t, str) and re.fullmatch(r'[^\W_]{3,40}', t)))
+    groups = [group for group in (words[:group_size], words[group_size:2 * group_size]) if group]
+    found, queries, incomplete, total = {}, [], False, 0
+    for group in groups:
+        query = f'repo:{repo} is:issue created:<{stamp} ' + ' OR '.join(group)
+        response, _ = request_json('/search/issues', token,
+                                   {'q': query, 'per_page': per_query, 'page': 1})
+        if (not isinstance(response, dict) or not isinstance(response.get('items'), list)
+                or type(response.get('total_count')) is not int
+                or type(response.get('incomplete_results')) is not bool):
+            raise ValueError('Invalid GitHub search response.')
+        for item in response['items']:
+            if (not isinstance(item, dict) or 'pull_request' in item
+                    or not str(item.get('html_url', '')).lower().startswith(f'https://github.com/{repo}/issues/')):
+                raise ValueError('GitHub search returned a PR or a report outside the selected repository.')
+            try:
+                opened = datetime.fromisoformat(str(item.get('created_at')).replace('Z', '+00:00'))
+                if opened.tzinfo is None:
+                    raise ValueError('Timestamp has no timezone.')
+            except ValueError as error:
+                raise ValueError('GitHub search returned an invalid issue creation timestamp.') from error
+            if opened < cutoff:
+                found.setdefault(item.get('number'), item)
+        queries.append(query)
+        total += response['total_count']
+        incomplete = incomplete or bool(response.get('incomplete_results'))
+    return list(found.values()), {'queries': queries, 'returned': len(found),
+                                  'total_matches': total, 'incomplete_results': incomplete}
+
+
 def recent_commits(repo, token=None):
     records, _ = request_json(f'/repos/{normalize_repository(repo)}/commits', token, {'per_page': 10})
     if not isinstance(records, list):
