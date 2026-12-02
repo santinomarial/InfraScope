@@ -194,6 +194,31 @@ class BrowserWorkflowTests(unittest.TestCase):
         ai = next(c for c in self.app.checkbox if c.label == 'Classify and rerank with AI')
         self.assertTrue(ai.disabled)
 
+    def test_empty_shared_thread_survives_refresh_and_unknown_links_disable_posting(self):
+        self.demo()
+        source = 'https://github.com/redis/redis/issues/16078'
+        scope = 'notes-redis/redis-16085'
+        self.app.selectbox(key=scope).set_value(source).run()
+        with closing(connect_database(os.environ['INFRASCOPE_DB'])) as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM investigation_notes').fetchone()[0], 0)
+            case = load_investigation(db, 'redis/redis', 16085)
+            case['comparisons'] = []
+            case['histories'] = [s for s in case['histories'] if s['number'] == 16085]
+            case['histories'][0]['linked'] = []
+            save_investigation(db, case)
+        colleague = AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'streamlit_app.py'))
+        colleague.secrets['openai'] = {'api_key': ''}
+        colleague.query_params.update(repo='redis/redis', issue='16085', view='discussion', source=source)
+        colleague.run()
+        self.assertFalse(colleague.exception)
+        self.assertEqual(colleague.selectbox(key=scope).value, source)
+        self.assertTrue(any(b.label == 'Post to discussion' for b in colleague.button))
+        colleague.query_params['source'] = 'https://github.com/redis/redis/issues/999999'
+        colleague.run()
+        self.assertFalse(colleague.exception)
+        self.assertTrue(any('discussion link' in w.value for w in colleague.warning))
+        self.assertFalse(any(b.label == 'Post to discussion' for b in colleague.button))
+
 
 if __name__ == '__main__':
     unittest.main()

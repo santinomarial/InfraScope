@@ -2,7 +2,7 @@
 
 from collections import Counter
 
-from judge import LABELS, fingerprint
+from judge import LABELS, fingerprint, recheck_saved_judgment
 from relationships import evaluate_pairs, rank_reports
 
 
@@ -48,6 +48,7 @@ def evaluate_judge(dataset, run, k=5):
             raise ValueError('Run entry is missing a valid judgment.')
         if judgment.get('packet_sha256') != fingerprint(entry['packet']):
             raise ValueError('Judgment evidence packet has changed.')
+        judgment = recheck_saved_judgment(judgment, entry['packet'])
         predictions[key] = judgment
         counts['judged_pairs'] += 1
         counts['invalid_citations'] += len(judgment['invalid_citations'])

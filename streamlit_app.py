@@ -16,7 +16,7 @@ from github import fetch_issues, starting_issues
 from commit_review import findings, review
 from history import github_url, markdown_text
 from investigation import (trace_report, render_investigation, review_saved, load_investigation,
-                           discovery_summary, judgment_summary, case_conclusion)
+                           discovery_summary, judgment_summary, case_conclusion, review_scope, ReviewConflict)
 from investigation_notes import render_discussion
 from retrieval import search_issues
 from storage import connect_database, save_issues
@@ -181,18 +181,25 @@ def render_result(connection, result, model, api_key):
     columns[2].metric('Candidate histories saved', f'{sum(c["history_available"] for c in result["comparisons"])} / {len(result["comparisons"])}')
     candidates = result['comparisons']
     reviewed = sum('judge' in c for c in candidates)
-    pending = len(candidates) - reviewed if result.get('judge_model') == model else len(candidates)
+    scope = review_scope(result, model)
+    pending = len(scope[-1])
     st.subheader('AI review')
+    if notice := st.session_state.pop('review_notice', None):
+        st.warning(notice)
     if not candidates:
         st.info('No matching reports to compare. Collect more issues or choose another report.')
     elif api_key and pending:
         st.caption(f'Review issue #{result["seed"]} with {model}. Up to {pending} billable requests for the remaining comparisons.')
-        if st.button('Run AI review', type='primary'):
+        if st.button('Run AI review', type='primary', key=f'review-{scope}'):
             with st.spinner('Sending issue evidence to OpenAI and checking citations…'):
-                result = review_saved(connection, result['repository'], result['seed'], model, api_key)
+                try:
+                    result = review_saved(connection, result['repository'], result['seed'], model, api_key,
+                                          expected_scope=scope)
+                except ReviewConflict as error:
+                    st.session_state['review_notice'] = str(error)
+                    result = load_investigation(connection, result['repository'], result['seed'])
                 st.session_state['result'] = result
-            candidates = result['comparisons']
-            reviewed = sum('judge' in c for c in candidates)
+            st.rerun()
     finding.info(case_conclusion(result))
     error = next((c['judge_error'] for c in candidates if c.get('judge_error')), None)
     if error:

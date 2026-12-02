@@ -10,7 +10,7 @@ from unittest.mock import patch, MagicMock
 import urllib.error
 
 import infrascope
-from judge import (build_packet, validate_judgment, call_openai, judge_dataset,
+from judge import (build_packet, validate_judgment, recheck_saved_judgment, call_openai, judge_dataset,
                    fingerprint, INSTRUCTIONS)
 from judge_evaluation import evaluate_judge
 from relationships import prepare_pairs, report_query, reference_evidence
@@ -83,6 +83,35 @@ class JudgeTests(unittest.TestCase):
         result = validate_judgment(raw(self.packet), self.packet)
         self.assertEqual(result['relationship'], 'same_cause')
         self.assertEqual(result['status'], 'provisional')
+
+    def test_linked_copy_of_seed_cannot_supply_candidate_cause(self):
+        linked_seed = {'repository': 'demo/demo', 'number': 3, 'kind': 'issues', 'record': self.new}
+        packet = build_packet('demo/demo', self.new, self.old, {1: history(self.old, [linked_seed])})
+        output = raw(packet)
+        copy_cite = {'source_id': 'candidate:linked:0:0', 'quote': self.new['body'], 'supports': 'cause'}
+        output['citations'][1] = copy_cite
+        rejected = validate_judgment(output, packet)
+        self.assertEqual(rejected['relationship'], 'uncertain')
+        self.assertFalse(rejected['invalid_citations'])  # Both excerpts really occur in the packet.
+        legacy = {**rejected, 'relationship': 'same_cause', 'validation_issues': [], 'status': 'provisional'}
+        self.assertEqual(recheck_saved_judgment(legacy, packet)['relationship'], 'uncertain')
+        self.assertEqual(recheck_saved_judgment(legacy, None)['relationship'], 'uncertain')
+
+    def test_shared_pull_request_can_document_a_fix_but_cannot_supply_both_causes(self):
+        pr = {**self.old, 'html_url': 'https://github.com/demo/demo/pull/10', 'number': 10,
+              'body': 'The stale socket fix passed the reconnect check in version 2.0.'}
+        link = {'repository': 'demo/demo', 'kind': 'pulls', 'number': 10, 'record': pr}
+        seed = {**self.new, 'body': 'The stale socket returns after reconnect in version 2.0, which includes the fix.'}
+        packet = build_packet('demo/demo', seed, self.old, {1: history(self.old, [link]), 3: history(seed, [link])})
+        def cite(source, quote, role):
+            return {'source_id': source, 'quote': quote, 'supports': role}
+        output = raw(packet, 'recurrence')
+        output['citations'] += [cite('candidate:linked:0:0', pr['body'], 'fix_effective'),
+                                cite('seed:body:0', seed['body'], 'later_failure'),
+                                cite('seed:body:0', seed['body'], 'version_contains_fix')]
+        self.assertEqual(validate_judgment(output, packet)['relationship'], 'recurrence')
+        output['citations'][:2] = [cite(f'{side}:linked:0:0', pr['body'], 'cause') for side in ('seed','candidate')]
+        self.assertEqual(validate_judgment(output, packet)['relationship'], 'uncertain')
 
     def test_recurrence_requires_effective_fix_and_version_evidence(self):
         result = validate_judgment(raw(self.packet, 'recurrence'), self.packet)

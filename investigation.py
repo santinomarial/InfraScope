@@ -3,8 +3,9 @@
 from datetime import datetime, timezone
 import json
 import os
+import time
 
-from history import (build_events, collect_history, github_url, load_history, markdown_text,
+from history import (combined_events, collect_history, github_url, load_history, markdown_text,
                      save_history, validate_record)
 import github
 from relationships import instant, rank_reports, report_query, reference_evidence, snapshot_records
@@ -123,45 +124,77 @@ def trace_report(connection, repo, number, limit=3, max_pages=1, max_links=3,
               'eligible_older_reports': eligible, 'candidate_limit': limit,
               'comparisons': comparisons, 'histories': histories, 'failures': failures,
               'discovery': discovery, 'reference_lookup_warnings': lookup_warnings}
-    if judge_model:
-        apply_review(result, judge_model, judge_api_key, {r['number']: r for r in candidates})
     save_investigation(connection, result)
+    if judge_model:
+        return review_saved(connection, repo, number, judge_model, judge_api_key,
+                            expected_scope=review_scope(result, judge_model))
     return result
 
 
-def apply_review(result, model, api_key, records):
+class ReviewConflict(ValueError):
+    """Another session changed or is already reviewing the displayed case."""
+
+
+def review_scope(result, model):
+    pending = tuple(c['number'] for c in result['comparisons']
+                    if result.get('judge_model') != model or 'judge' not in c)
+    return result['repository'], result['seed'], result['created_at'], model, pending
+
+
+def _replace_review_payload(connection, repo, number, previous, replacement):
+    with connection:
+        changed = connection.execute('UPDATE investigations SET payload=? WHERE repository=? AND seed=? AND payload=?',
+                                     (replacement, repo, number, previous)).rowcount
+    if not changed:
+        raise ReviewConflict('Another session changed this investigation. Check the current matches before reviewing again.')
+
+
+def review_saved(connection, repo, number, model, api_key, *, expected_scope=None):
     from judge import build_packet, call_openai
     from judge_evaluation import PRIORITY
-
+    payload = _saved_payload(connection, repo, number)
+    result = _decode_investigation(payload)
+    if expected_scope is not None and review_scope(result, model) != expected_scope:
+        raise ReviewConflict('The saved investigation changed. Check the current matches before starting AI review.')
+    pending = review_scope(result, model)[-1]
+    if not pending:
+        return result
+    if not api_key or not model or not model.strip():
+        raise ValueError('Set OPENAI_API_KEY and supply an OpenAI model.')
+    if json.loads(payload).get('_review_until', 0) > time.time():
+        raise ReviewConflict('Another session is already reviewing this investigation. Reopen it to see progress.')
+    if result.get('judge_model') != model:
+        for candidate in result['comparisons']:
+            for field in ('judge', 'judge_packet', 'judge_error'):
+                candidate.pop(field, None)
+    result['judge_model'] = model
+    records = {r['number']: r for r in snapshot_records(connection, repo)}
     histories = {h['number']: h for h in result['histories']}
     seed = histories[result['seed']]['issue']
-    for candidate in result['comparisons']:
-        if result.get('judge_model') == model and 'judge' in candidate:
-            continue
+    for candidate in [c for c in result['comparisons'] if c['number'] in pending]:
         candidate.pop('judge_error', None)
-        number = candidate['number']
-        record = histories[number]['issue'] if number in histories else records[number]
+        candidate_number = candidate['number']
+        record = histories[candidate_number]['issue'] if candidate_number in histories else records[candidate_number]
         packet = build_packet(result['repository'], seed, record, histories)
+        # Claim one request without holding a SQLite lock during the network call.
+        # A crashed process releases its claim after five minutes.
+        claim = json.dumps({**result, '_review_until': time.time() + 300})
+        _replace_review_payload(connection, repo, number, payload, claim)
         try:
             candidate['judge'] = call_openai(packet, model, api_key)
             candidate['judge_packet'] = packet
         except RuntimeError as error:
             candidate['judge_error'] = str(error)
+        except Exception:
+            _replace_review_payload(connection, repo, number, claim, payload)
+            raise
+        if all('judge' in c for c in result['comparisons']):
+            result['comparisons'].sort(key=lambda c: PRIORITY[c['judge']['relationship']])
+        result['conclusion'] = case_conclusion(result)
+        payload = json.dumps(result)
+        _replace_review_payload(connection, repo, number, claim, payload)
+        if 'judge_error' in candidate:
             break
-    if all('judge' in c for c in result['comparisons']):
-        result['comparisons'].sort(key=lambda c: PRIORITY[c['judge']['relationship']])
-    result['judge_model'] = model
-
-
-def review_saved(connection, repo, number, model, api_key):
-    result = load_investigation(connection, repo, number)
-    if result.get('judge_model') != model:
-        for candidate in result['comparisons']:
-            for field in ('judge', 'judge_packet', 'judge_error'):
-                candidate.pop(field, None)
-    records = {r['number']: r for r in snapshot_records(connection, repo)}
-    apply_review(result, model, api_key, records)
-    save_investigation(connection, result)
     return result
 
 
@@ -175,15 +208,31 @@ def save_investigation(connection, result):
                            'DO UPDATE SET payload=excluded.payload', (result['repository'], result['seed'], json.dumps(result)))
 
 
-def load_investigation(connection, repo, number):
+def _saved_payload(connection, repo, number):
     exists = connection.execute("SELECT 1 FROM sqlite_master WHERE name='investigations'").fetchone()
     row = connection.execute('SELECT payload FROM investigations WHERE repository=? AND seed=?',
                               (repo, number)).fetchone() if exists else None
     if row is None:
         raise ValueError('No combined investigation saved. Run trace first.')
-    result = json.loads(row[0])
+    return row[0]
+
+
+def _decode_investigation(payload):
+    from judge import recheck_saved_judgment
+    from judge_evaluation import PRIORITY
+    result = json.loads(payload)
+    result.pop('_review_until', None)
+    for candidate in result['comparisons']:
+        if 'judge' in candidate:
+            candidate['judge'] = recheck_saved_judgment(candidate['judge'], candidate.get('judge_packet'))
+    if all('judge' in c for c in result['comparisons']):
+        result['comparisons'].sort(key=lambda c: PRIORITY[c['judge']['relationship']])
     result['conclusion'] = case_conclusion(result)
     return result
+
+
+def load_investigation(connection, repo, number):
+    return _decode_investigation(_saved_payload(connection, repo, number))
 
 
 def case_conclusion(result):
@@ -300,21 +349,16 @@ def render_investigation(result):
         lines += [f'  - {markdown_text(warning)}' for warning in snapshot['warnings']]
     lines += [f'- #{failure["number"]}: {markdown_text(failure["error"])}' for failure in result['failures']]
     lines += ['', '## Combined timeline (UTC)', '']
-    entries, undated = {}, {}
-    for snapshot in result['histories']:
-        dated, unknown, _ = build_events(snapshot)
-        for event in dated:
-            key = event.get('event_id') or (event['date'], event['url'], event['title'])
-            entries.setdefault(key, {**event, 'report': snapshot['number']})
-        for event in unknown:
-            key = event.get('event_id') or (event['url'], event['title'])
-            undated.setdefault(key, event)
-    for event in sorted(entries.values(), key=lambda e: (datetime.fromisoformat(e['date'].replace('Z', '+00:00')), e['title'])):
+    entries, undated = combined_events(result)
+    for event in entries:
+        reports = ', '.join(f'#{number}' for number in event['reports'])
         lines += [f'### {event["date"]} — {markdown_text(event["title"])}', '',
-                  f'[Source]({event["url"]}) · collected through #{event["report"]}', '']
+                  f'[Source]({event["url"]}) · collected through {reports}', '']
         if event['text']:
             lines += [f'> {markdown_text(event["text"])}', '']
     if undated:
         lines += ['## Undated evidence', '']
-        lines += [f'- {markdown_text(event["title"])} — [Source]({event["url"]})' for event in undated.values()]
+        for event in undated:
+            reports = ', '.join(f'#{number}' for number in event['reports'])
+            lines.append(f'- {markdown_text(event["title"])} — [Source]({event["url"]}) · collected through {reports}')
     return '\n'.join(lines) + '\n'

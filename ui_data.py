@@ -5,7 +5,8 @@ from pathlib import Path
 import re
 
 from github import REPO, normalize_repository
-from history import build_events, save_history
+from history import combined_events, save_history
+from investigation import load_investigation
 from relationships import instant
 from storage import save_issues
 
@@ -45,7 +46,10 @@ def latest_saved(connection, repo):
     if not connection.execute("SELECT 1 FROM sqlite_master WHERE name='investigations'").fetchone():
         return None
     results = [json.loads(r[0]) for r in connection.execute('SELECT payload FROM investigations WHERE repository=?', (repo,))]
-    return max(results, key=lambda r: instant(r['created_at'])) if results else None
+    if not results:
+        return None
+    latest = max(results, key=lambda r: instant(r['created_at']))
+    return load_investigation(connection, repo, latest['seed'])
 
 
 def load_demo(connection):
@@ -57,26 +61,5 @@ def load_demo(connection):
         save_history(connection, snapshot)
 
 
-def combined_events(result):
-    dated, undated = {}, {}
-    for snapshot in result['histories']:
-        entries, unknown, _ = build_events(snapshot)
-        for group, observations in ((dated, entries), (undated, unknown)):
-            for event in observations:
-                key = event['event_id']
-                stored = group.setdefault(key, {**event, 'reports': []})
-                if snapshot['number'] not in stored['reports']:
-                    stored['reports'].append(snapshot['number'])
-    return sorted(dated.values(), key=lambda e: (instant(e['date']), e['title'])), list(undated.values())
-
-
 def event_category(event):
-    title = event['title']
-    if 'PR #' in title:
-        return 'Pull requests'
-    if title.startswith('Comment'):
-        return 'Discussion'
-    if ('opened:' in title or title.startswith(('Report closed', 'GitHub event: closed',
-                                               'GitHub event: reopened'))):
-        return 'Reports'
-    return 'Other activity'
+    return event['category']

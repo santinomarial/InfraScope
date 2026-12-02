@@ -21,6 +21,10 @@ def discussion_sources(connection, result):
     )""")
     connection.execute("""CREATE INDEX IF NOT EXISTS notes_by_thread
                           ON investigation_notes(repository, seed, source, id)""")
+    connection.execute("""CREATE TABLE IF NOT EXISTS discussion_threads (
+        repository TEXT NOT NULL, seed INTEGER NOT NULL, source TEXT NOT NULL, label TEXT NOT NULL,
+        PRIMARY KEY(repository, seed, source)
+    )""")
     sources = {f'https://github.com/{repo}/issues/{seed}': f'Issue #{seed} · investigation'}
     for candidate in result['comparisons']:
         sources[candidate['url']] = f'Issue #{candidate["number"]} · {candidate["title"]}'
@@ -33,6 +37,9 @@ def discussion_sources(connection, result):
     # A refresh can change the shortlist. Keep existing conversations reachable.
     for url, label in connection.execute("""SELECT source, label FROM investigation_notes
             WHERE repository=? AND seed=? GROUP BY source, label ORDER BY MIN(id)""", (repo, seed)):
+        sources.setdefault(url, label)
+    for url, label in connection.execute("""SELECT source, label FROM discussion_threads
+            WHERE repository=? AND seed=? ORDER BY source""", (repo, seed)):
         sources.setdefault(url, label)
     return sources
 
@@ -62,8 +69,17 @@ def render_discussion(connection, result, query):
     st.caption('Engineers using the same InfraScope server can discuss a report or pull request here.')
     options = list(sources)
     shared_source = st.query_params.get('source')
+    if shared_source is not None and shared_source not in sources:
+        st.warning('This discussion link points to a source that is unavailable in this investigation.')
+        st.markdown(f'[Choose a discussion thread](?{query}&view=discussion)')
+        return
     source = st.selectbox('Discussion thread', options, format_func=sources.get, key=scope,
                           index=options.index(shared_source) if shared_source in sources else 0)
+    # Save the thread before offering its link, even when it has no posts yet.
+    with connection:
+        connection.execute('INSERT INTO discussion_threads (repository, seed, source, label) '
+                           'VALUES (?, ?, ?, ?) ON CONFLICT(repository, seed, source) DO NOTHING',
+                           (repo, seed, source, sources[source]))
     params = urlencode({'view': 'discussion', 'source': source})
     st.markdown(f'[Open shareable discussion link](?{query}&{params})')
     st.link_button('View discussion source on GitHub', github_url(source, f'https://github.com/{repo}'))

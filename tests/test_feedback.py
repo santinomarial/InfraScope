@@ -305,6 +305,8 @@ class FeedbackTests(unittest.TestCase):
         result = trace_report(self.connection, 'demo/demo', 3, limit=1, offline=True)
         report = render_investigation(result)
         self.assertEqual(report.count('### 2018-01-01T00:00:00Z'), 1)
+        self.assertIn('[Source](https://github.com/demo/demo/issues/1) · collected through #3, #1',
+                      report)
 
     def test_pair_cli_and_case_report_export(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -49,6 +49,18 @@ def snapshot():
 
 
 class HistoryTests(unittest.TestCase):
+    def test_event_category_comes_from_github_activity(self):
+        data = snapshot()
+        data['issue']['title'] = 'Build fails after PR #42'
+        data['linked'].append({'repository': 'demo/demo', 'kind': 'issues', 'number': 3,
+                               'record': record(3, 'Regression after PR #42')})
+        events, _, _ = history.build_events(data)
+        categories = {event['event_id']: event['category'] for event in events}
+        self.assertEqual(categories['demo/demo:issues:1:open'], 'Reports')
+        self.assertEqual(categories['demo/demo:issues:3:open'], 'Reports')
+        self.assertEqual(categories['demo/demo:pulls:2:merged'], 'Pull requests')
+        self.assertEqual(categories['comment:10'], 'Discussion')
+
     def test_chronological_events_reopen_merge_and_comment_deduplication(self):
         events, undated, omitted = history.build_events(snapshot())
         self.assertEqual(events[0]['date'], '2025-12-31T00:00:00Z')

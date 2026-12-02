@@ -152,12 +152,13 @@ def build_events(snapshot):
     seed_url = f'https://github.com/{repo}/issues/{number}'
     entries, undated, seen = [], [], set()
 
-    def add(key, date, title, url, text=''):
+    def add(key, date, title, url, text='', *, category):
         if key in seen:
             return
         seen.add(key)
         identity = f'{repo}:issues:{number}:{key.removeprefix("issue-")}' if key.startswith('issue-') else key
-        entry = {'event_id': identity, 'title': title, 'url': github_url(url, seed_url), 'text': text or ''}
+        entry = {'event_id': identity, 'title': title, 'url': github_url(url, seed_url),
+                 'text': text or '', 'category': category}
         try:
             entry['date'] = timestamp(date)
         except (ValueError, TypeError):
@@ -166,14 +167,15 @@ def build_events(snapshot):
             entries.append(entry)
 
     issue = snapshot['issue']
-    add('issue-open', issue['created_at'], f'Report opened: {issue["title"]}', seed_url, issue.get('body'))
+    add('issue-open', issue['created_at'], f'Report opened: {issue["title"]}', seed_url,
+        issue.get('body'), category='Reports')
     for comment in snapshot['comments']:
         identifier = comment.get('id') or hashlib.sha256(json.dumps(comment, sort_keys=True).encode()).hexdigest()
         add(f'comment:{identifier}', comment.get('created_at'), f'Comment by {actor(comment)}',
-            comment.get('html_url'), comment.get('body'))
+            comment.get('html_url'), comment.get('body'), category='Discussion')
         if comment.get('updated_at') and comment.get('updated_at') != comment.get('created_at'):
             add(f'comment-edit:{identifier}', comment['updated_at'], 'Comment edited (current text shown above)',
-                comment.get('html_url'))
+                comment.get('html_url'), category='Discussion')
     supported = {'closed', 'reopened', 'cross-referenced', 'referenced', 'connected', 'disconnected',
                  'marked_as_duplicate', 'unmarked_as_duplicate'}
     omitted = 0
@@ -188,40 +190,60 @@ def build_events(snapshot):
         # Event 'url' fields point at the JSON API; link the event on the report page instead.
         url = f'{seed_url}#event-{event["id"]}' if type(event.get('id')) is int else seed_url
         title = f'GitHub event: {kind} by {actor(event)}'
+        category = 'Reports' if kind in ('closed', 'reopened') else 'Other activity'
         if kind in ('connected', 'disconnected'):
             title += ' (linked item is not identified by the API; check the Development panel on GitHub)'
         target = linked_target(event)
         if target:
             linked_repo, resource, linked_number = target
+            category = 'Pull requests' if resource == 'pulls' else 'Reports'
             label = 'PR' if resource == 'pulls' else 'report'
             title = f'{linked_repo} {label} #{linked_number} referenced this report'
             url = f'https://github.com/{linked_repo}/{"pull" if resource == "pulls" else "issues"}/{linked_number}'
-        add(f'event:{identifier}', event.get('created_at'), title, url)
+        add(f'event:{identifier}', event.get('created_at'), title, url, category=category)
         commit = event.get('commit_id')
         if isinstance(commit, str) and re.fullmatch(r'[0-9a-fA-F]{7,40}', commit):
             add(f'event-commit:{identifier}', event.get('created_at'),
                 f'Commit attached to {kind} event: {commit[:12]}',
-                github_url(event.get('commit_url'), f'https://github.com/{repo}/commit/{commit}'))
+                github_url(event.get('commit_url'), f'https://github.com/{repo}/commit/{commit}'),
+                category='Other activity')
     # Fall back only when no closure event was fetched. GitHub's metadata and event
     # clocks can differ slightly; showing both would invent a second closure.
     if issue.get('closed_at') and not any(
         event.get('event') == 'closed'
         for event in snapshot['events']
     ):
-        add('issue-close', issue['closed_at'], 'Report closed (from current issue metadata)', seed_url)
+        add('issue-close', issue['closed_at'], 'Report closed (from current issue metadata)', seed_url,
+            category='Reports')
     for linked in snapshot['linked']:
         record, kind = linked['record'], linked['kind']
         label = f'{linked["repository"]} {"PR" if kind == "pulls" else "report"} #{linked["number"]}'
         url = f'https://github.com/{linked["repository"]}/{"pull" if kind == "pulls" else "issues"}/{linked["number"]}'
         key = f'{linked["repository"]}:{kind}:{linked["number"]}'
-        add(key + ':open', record['created_at'], f'Linked {label} opened: {record["title"]}', url, record.get('body'))
+        category = 'Pull requests' if kind == 'pulls' else 'Reports'
+        add(key + ':open', record['created_at'], f'Linked {label} opened: {record["title"]}', url,
+            record.get('body'), category=category)
         if kind == 'pulls' and record.get('merged_at'):
-            add(key + ':merged', record['merged_at'], f'Linked {label} merged; fix effectiveness unverified', url)
+            add(key + ':merged', record['merged_at'], f'Linked {label} merged; fix effectiveness unverified',
+                url, category=category)
         elif record.get('closed_at'):
-            add(key + ':closed', record['closed_at'], f'Linked {label} closed', url)
+            add(key + ':closed', record['closed_at'], f'Linked {label} closed', url, category=category)
     entries.sort(key=lambda item: (datetime.fromisoformat(item['date'].replace('Z', '+00:00')),
                                    item['title'], item['url']))
     return entries, undated, omitted
+
+
+def combined_events(result):
+    dated, undated = {}, {}
+    for snapshot in result['histories']:
+        entries, unknown, _ = build_events(snapshot)
+        for group, observations in ((dated, entries), (undated, unknown)):
+            for event in observations:
+                stored = group.setdefault(event['event_id'], {**event, 'reports': []})
+                if snapshot['number'] not in stored['reports']:
+                    stored['reports'].append(snapshot['number'])
+    return (sorted(dated.values(), key=lambda e: (datetime.fromisoformat(e['date'].replace('Z', '+00:00')),
+                                                  e['title'])), list(undated.values()))
 
 
 def markdown_text(value, limit=600):
