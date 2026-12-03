@@ -4,7 +4,7 @@ InfraScope helps developers investigating a GitHub issue find older reports, ins
 
 ## Start here
 
-Open the visual workspace locally. From the repository folder, using Python 3.10+ with SQLite FTS5:
+Open the visual workspace locally. From the repository folder, using Python 3.11+ with SQLite FTS5:
 
 ```sh
 python3 -m venv .venv
@@ -22,19 +22,31 @@ The **Evidence timeline** plots dated events for each report and marks when the 
 
 ### Deploy on Streamlit Community Cloud
 
-Select the repository, branch `main`, and entrypoint `streamlit_app.py`. The host installs the UI from `requirements.txt`. After deployment, open **Try an example**, then paste a public GitHub issue URL to check live collection. Community Cloud local files can be lost when the app restarts or redeploys. For durable discussions and investigation links, host the app with a persistent volume and point `INFRASCOPE_DB` at a SQLite file on that volume.
+Select the repository, branch `main`, and entrypoint `streamlit_app.py`. Under **Advanced settings**, choose Python 3.13 (3.11 or newer is required; the version cannot be changed after deployment) and paste the secrets below. The host installs the UI from `requirements.txt`. After deployment, open **Try an example**, then paste a public GitHub issue URL to check live collection.
+
+```toml
+GITHUB_TOKEN = "github_pat_..."
+
+[openai]
+api_key = "YOUR_PROJECT_API_KEY"
+model = "gpt-4.1"
+```
+
+Keep `GITHUB_TOKEN` at the top level, above any `[section]`. Community Cloud exposes top-level secrets as environment variables, which is where InfraScope reads the token. Without it, every visitor shares GitHub's 60 requests per hour for the host's address, and one investigation can use several requests. A fine-grained token with read-only access to public repositories is enough. Omit the `[openai]` table to run without AI review.
+
+Community Cloud local files can be lost when the app restarts or redeploys. For durable discussions and investigation links, host the app with a persistent volume and point `INFRASCOPE_DB` at a SQLite file on that volume.
 
 ### Provide AI review for visitors
 
-Set the key once on the machine hosting InfraScope. In Streamlit Community Cloud, choose `streamlit_app.py` as the main file and paste these settings into the app’s **Secrets** settings. For a local server, put the same settings in `.streamlit/secrets.toml`, which Git ignores.
+Set the key once on the machine hosting InfraScope. In Streamlit Community Cloud, use the secrets block above. For a local server, put these settings in `.streamlit/secrets.toml`, which Git ignores.
 
 ```toml
 [openai]
 api_key = "YOUR_PROJECT_API_KEY"
-model = "gpt-4.1-mini"
+model = "gpt-4.1"
 ```
 
-Restart the app after configuring secrets. Visitors open the hosted URL, check **Classify and rerank with AI**, and investigate an issue. OpenAI charges the owner’s project for the requests. A separate installation needs its own server configuration. The server also accepts `OPENAI_API_KEY` and `OPENAI_MODEL` as environment variables. Set `INFRASCOPE_DB` on the host to override the default SQLite file.
+`gpt-4.1` is the default. In two live runs on a known Redis duplicate (#14491 and #14382), it labeled the pair `same_cause` both times with every quotation verified, while `gpt-4.1-mini` proposed an unsupported `recurrence` both times. This is a spot check, not a benchmark; the mini model costs less per review. Restart the app after configuring secrets. Visitors open the hosted URL, check **Classify and rerank with AI**, and investigate an issue. OpenAI charges the owner’s project for the requests. A separate installation needs its own server configuration. The server also accepts `OPENAI_API_KEY` and `OPENAI_MODEL` as environment variables. Set `INFRASCOPE_DB` on the host to override the default SQLite file.
 
 The terminal workflow remains available without third-party Python packages:
 
@@ -70,7 +82,7 @@ These numbers measure the keyword methods against provisional development annota
 
 ## Evidence limits
 
-Similar symptoms, links, and merged PRs do not establish a shared cause or an effective fix. The judge checks exact quotations and requires additional evidence for causal claims; it cannot verify that an explanation is true. Missing evidence remains explicit. Candidates must be older than the seed, but current text and later comments make this retrospective analysis. Searches cover a bounded sample, and absence of a match proves nothing about the rest of the repository.
+Similar symptoms, links, and merged PRs do not establish a shared cause or an effective fix. The judge discards quotations it cannot find word for word in the sources and requires additional evidence for causal claims; it cannot verify that an explanation is true. Missing evidence remains explicit. Candidates must be older than the seed, but current text and later comments make this retrospective analysis. Searches cover a bounded sample, and absence of a match proves nothing about the rest of the repository.
 
 ## Development
 
@@ -80,4 +92,4 @@ python3 -m unittest discover -s tests -v
 
 Use `.venv/bin/python` instead of `python3` to also run the Streamlit workflow tests.
 
-[Advanced commands](docs/commands.md) · [Judge and reranking](docs/judge.md) · [Peer-feedback changes](docs/peer-feedback.md) · [Pair review](evaluation/pair-review.md) · [Initial prototype video](https://drive.google.com/file/d/14HszA3YG7QWqkB0JsHzaSAVKNvOWK7Ds/view?usp=sharing)
+[Demo script](docs/demo.md) · [Advanced commands](docs/commands.md) · [Judge and reranking](docs/judge.md) · [Peer-feedback changes](docs/peer-feedback.md) · [Pair review](evaluation/pair-review.md) · [Initial prototype video](https://drive.google.com/file/d/14HszA3YG7QWqkB0JsHzaSAVKNvOWK7Ds/view?usp=sharing)

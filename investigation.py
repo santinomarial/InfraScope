@@ -64,8 +64,12 @@ def referenced_candidates(connection, repo, seed, max_links, token, fetch_missin
                 save_issues(connection, repo, [record])
         except (ValueError, RuntimeError, OSError) as error:
             warnings.append(f'Could not read referenced report #{number}: {error}')
-    if len(missing) > len(to_fetch):
-        warnings.append(f'{len(missing) - len(to_fetch)} uncollected references were outside this lookup.')
+    skipped = len(missing) - len(to_fetch)
+    if skipped:
+        reports = 'report was' if skipped == 1 else 'reports were'
+        reason = ('saved-evidence mode makes no GitHub requests' if not fetch_missing
+                  else f'the lookup limit is {max_links} linked record{"" if max_links == 1 else "s"}')
+        warnings.append(f'{skipped} referenced {reports} not collected because {reason}.')
     return numbers, warnings
 
 
@@ -286,9 +290,13 @@ def judgment_summary(judgment):
     accepted = judgment['relationship'].replace('_', ' ')
     proposed = judgment.get('proposed_relationship', judgment['relationship']).replace('_', ' ')
     failures = judgment.get('validation_issues', [])
+    discarded = len(judgment.get('invalid_citations', []))
+    note = f' {discarded} unverifiable quotation{"s were" if discarded > 1 else " was"} discarded.' if discarded else ''
     if failures:
-        return f'Review result: {accepted}. Model proposal: {proposed}. ' + ' '.join(failures)
-    return f'Model hypothesis: {accepted}.'
+        return f'Review result: {accepted}. Model proposal: {proposed}. ' + ' '.join(failures) + note
+    if judgment['relationship'] == 'uncertain':
+        return f'Model hypothesis: uncertain. The model abstained on the available evidence.{note}'
+    return f'Model hypothesis: {accepted}, supported by verified quotations from both reports.{note}'
 
 
 def render_investigation(result):

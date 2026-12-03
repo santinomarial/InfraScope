@@ -148,8 +148,90 @@ def attributable_citations(citations, packet):
     return attributable
 
 
+QUOTE_FOLDS = str.maketrans({'‘': "'", '’': "'", '“': '"', '”': '"', ' ': ' '})
+ELLIPSIS = re.compile(r'\s*(?:\.\.\.|…)\s*')
+MIN_SEGMENT = 8
+MARKUP = '`*[]'
+LINK_TARGET = re.compile(r'\]\([^)\s]*\)')
+DROP_MARKUP = str.maketrans('', '', MARKUP)
+EDGE_PUNCTUATION = ' .,;:\'"'
+
+
+def normalized_with_offsets(text):
+    """Fold presentation differences, remembering each kept character's original offset."""
+    skipped = set()
+    for link in LINK_TARGET.finditer(text):  # "[8.2.3](https://...)" reads as "8.2.3"
+        skipped.update(range(link.start() + 1, link.end()))
+    chars, offsets = [], []
+    for index, char in enumerate(text.translate(QUOTE_FOLDS)):
+        if index in skipped or char in MARKUP:  # Markdown markers are formatting; models often drop them.
+            continue
+        if char.isspace():
+            if not chars or chars[-1] == ' ':
+                continue
+            char = ' '
+        lower = char.lower()
+        chars.append(lower if len(lower) == 1 else char)
+        offsets.append(index)
+    return ''.join(chars), offsets
+
+
+def locate_quote(quote, text):
+    """Return the verbatim source excerpt(s) a model quotation points to, or None.
+
+    Only presentation may differ: whitespace, letter case, curly quotes, Markdown
+    markers (` * [ ] and link targets), edge punctuation, and ellipses joining passages. Every
+    ellipsis-separated segment must still occur, word for word and in order.
+    """
+    folded = LINK_TARGET.sub(']', quote.translate(QUOTE_FOLDS)).translate(DROP_MARKUP)
+    segments = []
+    for part in ELLIPSIS.split(folded):
+        part = ' '.join(part.split()).strip(EDGE_PUNCTUATION)
+        if part:
+            segments.append(''.join(c.lower() if len(c.lower()) == 1 else c for c in part))
+    if not segments or any(len(part) < MIN_SEGMENT for part in segments):
+        return None
+    haystack, offsets = normalized_with_offsets(text)
+    excerpts, position = [], 0
+    for part in segments:
+        found = haystack.find(part, position)
+        if found < 0:
+            return None
+        end = found + len(part)
+        start, stop = offsets[found], offsets[end - 1] + 1
+        # Widen to markup the match skipped at its edges, so "[8.2.3](url)" stays whole.
+        while start > 0 and text[start - 1] in MARKUP:
+            start -= 1
+        link = LINK_TARGET.match(text, stop) or LINK_TARGET.match(text, stop - 1)
+        while stop < len(text) and text[stop] in MARKUP:
+            stop += 1
+            link = link or LINK_TARGET.match(text, stop - 1)
+        if link:
+            stop = max(stop, link.end())
+        excerpts.append(text[start:stop])
+        position = end
+    return ' … '.join(excerpts)
+
+
+def locate_citation(citation, by_id, sources):
+    """Find a quotation in its cited source, else elsewhere in the SAME report's sources.
+
+    Models often cite the wrong chunk or source type of the right report. The excerpt
+    is then attributed to the source where it actually occurs (with that source's own
+    kind and date); it can never move to the other report.
+    """
+    cited = by_id.get(citation['source_id'])
+    if cited is None or citation['supports'] not in SUPPORTS:
+        return None, None
+    for source in [cited] + [s for s in sources if s['owner'] == cited['owner'] and s is not cited]:
+        excerpt = locate_quote(citation['quote'], source['text'])
+        if excerpt is not None:
+            return source, excerpt
+    return None, None
+
+
 def validate_judgment(raw, packet):
-    """Invalid quotations cannot be accepted as evidence; causal claims need gates."""
+    """Unverifiable quotations are discarded; the label must stand on verified excerpts and gates."""
     if not isinstance(raw, dict) or set(raw) != set(SCHEMA['properties']):
         raise ValueError('Judge output has an invalid object shape.')
     if raw['relationship'] not in LABELS or not isinstance(raw['rationale'], str) or not raw['rationale'].strip():
@@ -165,23 +247,25 @@ def validate_judgment(raw, packet):
                 or not all(isinstance(v, str) for v in citation.values())):
             invalid.append({'reason': 'Malformed citation'})
             continue
-        source = by_id.get(citation['source_id'])
-        quote = citation['quote']
-        if (source is None or len(quote.strip()) < 8 or quote not in source['text']
-                or citation['supports'] not in SUPPORTS):
+        source, excerpt = locate_citation(citation, by_id, packet['sources'])
+        if excerpt is None:
             invalid.append({**citation, 'reason': 'Unknown source, unsupported role, or nonmatching excerpt'})
         else:
-            valid.append({**citation, 'owner': source['owner'], 'kind': source['kind'],
+            # Keep the verbatim source text as evidence, not the model's rendering of it.
+            valid.append({**citation, 'source_id': source['id'], 'quote': excerpt,
+                          'owner': source['owner'], 'kind': source['kind'],
                           'url': source['url'], 'date': source['date']})
     label = raw['relationship']
-    if invalid:
-        issues.append('One or more citations failed exact-source validation.')
+    # Discarded citations no longer count as evidence; the gates below decide whether what remains suffices.
     attributable = attributable_citations(valid, packet)
     if label != 'uncertain' and {c['owner'] for c in attributable} != {'seed', 'candidate'}:
         issues.append('A decisive judgment requires independently attributable citations from both reports.')
     if label in ('same_cause', 'recurrence'):
         if {c['owner'] for c in attributable if c['supports'] == 'cause'} != {'seed', 'candidate'}:
             issues.append('Common-cause evidence is required from both reports.')
+    # Recurrence is same_cause plus timing evidence; keep those gates separate so a
+    # recurrence claim that only clears the shared-cause gates is accepted as same_cause.
+    recurrence_issues = []
     if label == 'recurrence':
         seed_record = (packet['repository'].lower(), packet['seed'])
         def prior_fix(citation):
@@ -197,11 +281,18 @@ def validate_judgment(raw, packet):
             except (ValueError, TypeError):
                 return False
         if not any(prior_fix(c) for c in valid):
-            issues.append('No dated pre-seed evidence of an effective fix in candidate history.')
+            recurrence_issues.append('No dated pre-seed evidence of an effective fix in candidate history.')
         for role in ('later_failure', 'version_contains_fix'):
             if not any(c['owner'] == 'seed' and c['supports'] == role for c in attributable):
-                issues.append(f'Missing seed evidence for {role}.')
-    return {'proposed_relationship': label, 'relationship': 'uncertain' if issues else label,
+                recurrence_issues.append(f'Missing seed evidence for {role}.')
+    if issues:
+        accepted = 'uncertain'
+    elif recurrence_issues:
+        accepted = 'same_cause'
+        issues = ['Recurrence is not supported, so the shared-cause label is kept.'] + recurrence_issues
+    else:
+        accepted = label
+    return {'proposed_relationship': label, 'relationship': accepted,
             'rationale': raw['rationale'], 'missing_evidence': raw['missing_evidence'],
             'citations': valid, 'invalid_citations': invalid, 'validation_issues': issues,
             'status': 'needs_review' if issues else 'provisional',

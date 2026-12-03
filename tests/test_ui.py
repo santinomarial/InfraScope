@@ -79,8 +79,17 @@ class BrowserWorkflowTests(unittest.TestCase):
         self.assertFalse(self.app.exception)
         rows = self.app.session_state['search_rows']
         self.assertTrue(rows)
-        self.app.button(key=f'choose_{rows[0]["number"]}').click().run()
+        demo = self.app.session_state['result']
+        traced = dict(demo, seed=rows[0]['number'])
+        traced['histories'] = [dict(s, number=rows[0]['number']) if s['number'] == demo['seed'] else s
+                               for s in demo['histories']]
+        with patch('investigation.trace_report', return_value=traced) as trace:
+            self.app.button(key=f'choose_{rows[0]["number"]}').click().run()
         self.assertFalse(self.app.exception)
+        # Choosing a search result starts its investigation instead of only prefilling the form.
+        self.assertEqual(trace.call_args.args[1:3], ('redis/redis', rows[0]['number']))
+        self.assertEqual(self.app.session_state['result']['seed'], rows[0]['number'])
+        self.assertEqual(self.app.radio(key='workspace').value, 'Investigate')
         self.assertEqual(self.app.text_input(key='issue_input').value, str(rows[0]['number']))
         self.app.text_input(key='issue_input').set_value('other/repo')
         with patch('github.starting_issues', return_value=[]), patch('github.recent_commits', return_value=[]):

@@ -1,6 +1,7 @@
 """Shared investigation discussions, grouped by the evidence engineers are discussing."""
 
 from contextlib import closing
+import html
 from urllib.parse import urlencode
 from uuid import uuid4
 import sqlite3
@@ -49,10 +50,13 @@ def show_posts(connection, repo, seed, source):
         WHERE repository=? AND seed=? AND source=? ORDER BY id""", (repo, seed, source)).fetchall()
     if not notes:
         st.caption('Start the discussion on this source.')
-    for author, kind, body, created_at in notes:
-        with st.container(border=True):
+    for index, (author, kind, body, created_at) in enumerate(notes):
+        with st.container(border=True, key=f'card-post-{source}-{index}'):
             # Plain text preserves multiline test results and treats user markup as text.
-            st.text(f'{author} · {kind} · {created_at} UTC')
+            tone = {'Suggested remedy': 'blue', 'Test result': 'green'}.get(kind, '')
+            st.html(f'<div class="post-head"><span class="avatar">{html.escape(author[:1].upper())}</span>'
+                    f'<strong>{html.escape(author)}</strong><span class="badge {tone}">{html.escape(kind)}</span>'
+                    f'<span>{html.escape(created_at)} UTC</span></div>')
             st.text(body)
 
 
@@ -81,8 +85,9 @@ def render_discussion(connection, result, query):
                            'VALUES (?, ?, ?, ?) ON CONFLICT(repository, seed, source) DO NOTHING',
                            (repo, seed, source, sources[source]))
     params = urlencode({'view': 'discussion', 'source': source})
-    st.markdown(f'[Open shareable discussion link](?{query}&{params})')
-    st.link_button('View discussion source on GitHub', github_url(source, f'https://github.com/{repo}'))
+    with st.container(horizontal=True, gap='small', vertical_alignment='center'):
+        st.link_button('Open shareable discussion link', f'?{query}&{params}')
+        st.link_button('View discussion source on GitHub ↗', github_url(source, f'https://github.com/{repo}'))
     thread = f'{scope}-{source}'
     # The fragment gets its own connection on timer ticks, after the page connection closes.
     database = connection.execute('PRAGMA database_list').fetchone()[2]

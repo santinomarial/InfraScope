@@ -118,6 +118,9 @@ def run_prepare_pairs(args):
         connection.close()
     write_dataset(args.output, dataset)
     print(f"Saved {len(dataset['records'])} reports and {len(dataset['cases'])} seed cases to {args.output}.")
+    if not args.seed and len(dataset['cases']) < args.max_seeds:
+        print(f"Only {len(dataset['cases'])} stored reports have explicit links to older reports, "
+              f"fewer than --max-seeds {args.max_seeds}. Collect more reports or supply --seed.")
     print('Links are weak relationship evidence. Causal labels remain unreviewed.')
 
 
@@ -313,6 +316,10 @@ def main(argv=None):
     args = build_parser().parse_args(argv)
     try:
         args.handler(args)
+    except FileExistsError as error:
+        print(f"Error: {error.filename} already exists. Choose a new output path; InfraScope never overwrites files.",
+              file=sys.stderr)
+        return 1
     except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

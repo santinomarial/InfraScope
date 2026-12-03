@@ -45,16 +45,23 @@ def request_json(path, token=None, params=None):
         with urlopen(Request(url, headers=headers), timeout=30) as response:
             return json.load(response), 'rel="next"' in response.headers.get('Link', '')
     except HTTPError as error:
+        try:
+            detail = error.read(4096).decode('utf-8', 'replace').lower()
+        except OSError:
+            detail = ''
         error.close()
         error_headers = error.headers or {}
+        # Secondary limits can arrive as a bare 403 whose message names the rate limit.
         if (error.code == 429 or error_headers.get('Retry-After')
-                or (error.code == 403 and error_headers.get('X-RateLimit-Remaining') == '0')):
+                or (error.code == 403 and (error_headers.get('X-RateLimit-Remaining') == '0'
+                                           or 'rate limit' in detail))):
             raise RuntimeError(f'GitHub rate-limited the request; retry {rate_limit_reset(error_headers)}. '
                                'Setting GITHUB_TOKEN raises the limit.') from error
         if error.code == 409 and path.endswith('/commits'):
             return [], False  # GitHub returns 409 for an empty repository.
         if error.code == 403:
-            raise RuntimeError(f'GitHub denied access to {path}. Check GITHUB_TOKEN permissions.') from error
+            hint = 'Check GITHUB_TOKEN permissions.' if token else 'Private repositories need a GITHUB_TOKEN.'
+            raise RuntimeError(f'GitHub denied access to {path}. {hint}') from error
         if error.code == 404:
             raise RuntimeError(f'{path} was not found or is inaccessible.') from error
         raise RuntimeError(f'GitHub returned HTTP {error.code} for {path}.') from error

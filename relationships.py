@@ -77,6 +77,21 @@ def rank_reports(records, repo, seed, limit=5, title_weight=2.0, query_strategy=
         connection.close()
 
 
+FENCED_CODE = re.compile(r'(?ms)^[ \t]*(```|~~~).*?(?:^[ \t]*\1[^\n]*$|\Z)')
+INLINE_CODE = re.compile(r'`[^`\n]+`')
+BACKTRACE_FRAME = re.compile(r'(?m)^[ \t]*#\d+[ \t]+(?:0x[0-9a-f]+|\S+ in )', re.I)
+
+
+def without_code(text):
+    """Drop text GitHub does not autolink: code blocks, inline code and stack-frame lines.
+
+    Crash logs are full of "#1", "#2" (threads, frames) that are not issue references.
+    """
+    text = FENCED_CODE.sub(' ', text)
+    text = INLINE_CODE.sub(' ', text)
+    return BACKTRACE_FRAME.sub(' ', text)
+
+
 def reference_evidence(record, repo, history=None):
     """Extract observable references; a mention is not a causal judgment."""
     found = []
@@ -96,7 +111,8 @@ def reference_evidence(record, repo, history=None):
         targets = set(int(n) for n in re.findall(
             rf'https://github\.com/{re.escape(repo)}/issues/([1-9][0-9]*)(?![0-9])', text, re.I))
         targets.update(int(n) for n in re.findall(rf'(?<![\w/]){re.escape(repo)}#([1-9][0-9]*)\b', text, re.I))
-        without_urls = re.sub(r'https?://\S+', ' ', text)
+        # Short #N references count only in prose; full links above count anywhere.
+        without_urls = re.sub(r'https?://\S+', ' ', without_code(text))
         without_qualified = re.sub(r'[\w.-]+/[\w.-]+#\d+', ' ', without_urls)
         targets.update(int(n) for n in re.findall(r'(?<![\w#])#([1-9][0-9]*)\b', without_qualified))
         for target in sorted(targets):

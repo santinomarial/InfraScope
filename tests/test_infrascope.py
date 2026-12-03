@@ -84,7 +84,10 @@ class PrototypeTests(unittest.TestCase):
     def test_network_and_http_failures(self, request):
         for error, message in [(URLError("offline"), "Could not reach"),
                                (HTTPError("url", 404, "missing", {}, None), "not found"),
-                               (HTTPError("url", 429, "limited", {}, None), "rate-limited")]:
+                               (HTTPError("url", 429, "limited", {}, None), "rate-limited"),
+                               (HTTPError("url", 403, "Forbidden", {}, io.BytesIO(
+                                   b'{"message": "You have exceeded a secondary rate limit."}')), "rate-limited"),
+                               (HTTPError("url", 403, "Forbidden", {}, None), "Private repositories need")]:
             with self.subTest(error=error):
                 request.side_effect = error
                 with self.assertRaisesRegex(RuntimeError, message):

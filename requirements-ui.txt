@@ -1,2 +1,5 @@
-# The CLI remains standard-library only. This optional dependency runs the browser UI.
+# The CLI remains standard-library only. These optional dependencies run the browser UI.
+# streamlit_app.py imports altair and pandas directly, so they are pinned with streamlit.
 streamlit==1.67.0
+altair==6.3.0
+pandas==3.1.1

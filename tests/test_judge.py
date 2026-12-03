@@ -10,7 +10,7 @@ from unittest.mock import patch, MagicMock
 import urllib.error
 
 import infrascope
-from judge import (build_packet, validate_judgment, recheck_saved_judgment, call_openai, judge_dataset,
+from judge import (build_packet, validate_judgment, locate_quote, recheck_saved_judgment, call_openai, judge_dataset,
                    fingerprint, INSTRUCTIONS)
 from judge_evaluation import evaluate_judge
 from relationships import prepare_pairs, report_query, reference_evidence
@@ -71,6 +71,30 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual(len(result['invalid_citations']), 1)
         self.assertEqual(result['proposed_relationship'], 'same_cause')
 
+    def test_one_bad_quote_is_discarded_without_voiding_sufficient_evidence(self):
+        output = raw(self.packet)
+        output['citations'].append({'source_id': 'seed:body:0', 'quote': 'Invented quote not in the source.',
+                                    'supports': 'symptom'})
+        result = validate_judgment(output, self.packet)
+        self.assertEqual(result['relationship'], 'same_cause')
+        self.assertEqual(len(result['invalid_citations']), 1)
+        self.assertEqual(len(result['citations']), 2)
+
+    def test_quotes_tolerate_formatting_but_not_altered_words(self):
+        source = 'The writer now emits\nthe narrow width; the reader’s walk stops one byte early.'
+        self.assertEqual(locate_quote('The writer now emits the narrow width', source),
+                         'The writer now emits\nthe narrow width')
+        self.assertEqual(locate_quote("the reader's walk stops", source), 'the reader’s walk stops')
+        self.assertEqual(locate_quote('The writer now emits.... Stops one byte early.', source),
+                         'The writer now emits … stops one byte early')
+        self.assertEqual(locate_quote('THE ABORT: === ASSERTION FAILED ===', 'the abort:\n```\n=== assertion failed ==='),
+                         'the abort:\n```\n=== assertion failed ===')
+        for altered in ('The writer now writes the narrow width',      # changed word
+                        'stops one byte early … The writer now emits',  # segments out of order
+                        'The writer … one',                             # segment too short to verify
+                        'emits'):
+            self.assertIsNone(locate_quote(altered, source), altered)
+
     def test_valid_quotes_do_not_replace_causal_evidence_roles(self):
         output = raw(self.packet)
         for c in output['citations']:
@@ -115,8 +139,13 @@ class JudgeTests(unittest.TestCase):
 
     def test_recurrence_requires_effective_fix_and_version_evidence(self):
         result = validate_judgment(raw(self.packet, 'recurrence'), self.packet)
-        self.assertEqual(result['relationship'], 'uncertain')
+        # Shared-cause evidence from both reports survives; the unsupported recurrence claim does not.
+        self.assertEqual(result['relationship'], 'same_cause')
+        self.assertEqual(result['status'], 'needs_review')
         self.assertTrue(any('effective fix' in i for i in result['validation_issues']))
+        output = raw(self.packet, 'recurrence')
+        output['citations'][1]['supports'] = 'symptom'
+        self.assertEqual(validate_judgment(output, self.packet)['relationship'], 'uncertain')
 
     def recurrence_packet(self, updated_at='2019-01-01T00:00:00Z'):
         old_history = history(self.old)
@@ -142,7 +171,9 @@ class JudgeTests(unittest.TestCase):
 
     def test_later_edited_comment_cannot_establish_prior_effective_fix(self):
         packet, output = self.recurrence_packet('2021-01-01T00:00:00Z')
-        self.assertEqual(validate_judgment(output, packet)['relationship'], 'uncertain')
+        result = validate_judgment(output, packet)
+        self.assertEqual(result['relationship'], 'same_cause')
+        self.assertTrue(any('effective fix' in i for i in result['validation_issues']))
 
     @patch('judge.urllib.request.build_opener')
     def test_responses_api_schema_untrusted_data_roles_and_no_storage(self, opener):
@@ -301,6 +332,13 @@ class JudgeTests(unittest.TestCase):
         record = issue(10, 'failure', 2022, '\x1b[32m[ok]: regression #1\x1b[0m\n[err]: regression #2\nRelated to #3')
         refs = reference_evidence(record, 'demo/demo')
         self.assertEqual({r['to'] for r in refs}, {2, 3})
+
+    def test_crash_log_numbers_are_not_issue_references(self):
+        # Seen live on redis#14491: "Bio worker thread #1" in a pasted log outranked the real duplicate.
+        body = ('Crash:\n```\n09:51:36.689 # Bio worker thread #1 terminated\n#2 0x55d1 in main\n```\n'
+                '#3 0x7f00 in foo\nRun `#4` here. Maybe duplicate of #5, see https://github.com/demo/demo/issues/6')
+        refs = reference_evidence(issue(10, 'crash', 2022, body), 'demo/demo')
+        self.assertEqual({r['to'] for r in refs}, {5, 6})
 
     def test_blind_review_is_unlabeled_and_human_agreement_starts_null(self):
         review = blind_review(self.dataset, 2)
