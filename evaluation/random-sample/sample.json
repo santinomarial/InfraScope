@@ -1,0 +1,202 @@
+[
+ {
+  "repo": "xournalpp/xournalpp",
+  "number": 6316,
+  "title": "Dark Breeze GTK Issue",
+  "url": "https://github.com/xournalpp/xournalpp/issues/6316",
+  "created_at": "2025-03-06T22:32:37Z",
+  "state": "closed",
+  "comments": 2,
+  "stars": 15764
+ },
+ {
+  "repo": "MikePopoloski/slang",
+  "number": 1303,
+  "title": "Case-statement hangs",
+  "url": "https://github.com/MikePopoloski/slang/issues/1303",
+  "created_at": "2025-04-06T21:27:58Z",
+  "state": "closed",
+  "comments": 5,
+  "stars": 1195
+ },
+ {
+  "repo": "LLukas22/Jellyswarrm",
+  "number": 9,
+  "title": "LiveTV support",
+  "url": "https://github.com/LLukas22/Jellyswarrm/issues/9",
+  "created_at": "2025-08-24T21:36:41Z",
+  "state": "open",
+  "comments": 6,
+  "stars": 987
+ },
+ {
+  "repo": "encounter/objdiff",
+  "number": 252,
+  "title": "MSVC name demangler cannot demangle COM ptr mangled names",
+  "url": "https://github.com/encounter/objdiff/issues/252",
+  "created_at": "2025-09-05T23:28:26Z",
+  "state": "open",
+  "comments": 3,
+  "stars": 628
+ },
+ {
+  "repo": "PathOfBuildingCommunity/PathOfBuilding-PoE2",
+  "number": 249,
+  "title": "Ancestral Totems Bugged (Arithmetic on a nill value)",
+  "url": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/issues/249",
+  "created_at": "2025-01-17T22:32:58Z",
+  "state": "closed",
+  "comments": 3,
+  "stars": 1975
+ },
+ {
+  "repo": "cloudflare/actors",
+  "number": 74,
+  "title": "SQL migrations do not run",
+  "url": "https://github.com/cloudflare/actors/issues/74",
+  "created_at": "2025-09-12T22:46:21Z",
+  "state": "closed",
+  "comments": 4,
+  "stars": 460
+ },
+ {
+  "repo": "triton-lang/triton",
+  "number": 8764,
+  "title": "Triton updated LLVM which exposes a PTXAS issue",
+  "url": "https://github.com/triton-lang/triton/issues/8764",
+  "created_at": "2025-11-18T22:56:13Z",
+  "state": "closed",
+  "comments": 4,
+  "stars": 20689
+ },
+ {
+  "repo": "NVIDIA/TensorRT-LLM",
+  "number": 5656,
+  "title": "Need help with old code",
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/issues/5656",
+  "created_at": "2025-07-01T23:14:56Z",
+  "state": "closed",
+  "comments": 5,
+  "stars": 15192
+ },
+ {
+  "repo": "anthropics/claude-code",
+  "number": 8790,
+  "title": "[Bug] Anthropic API Error: Missing Tool Result Block for Tool Use IDs",
+  "url": "https://github.com/anthropics/claude-code/issues/8790",
+  "created_at": "2025-10-02T22:46:17Z",
+  "state": "closed",
+  "comments": 5,
+  "stars": 158002
+ },
+ {
+  "repo": "puppeteer/puppeteer",
+  "number": 13921,
+  "title": "[Bug]: Depends on an insecure version of tar-fs",
+  "url": "https://github.com/puppeteer/puppeteer/issues/13921",
+  "created_at": "2025-06-03T22:46:08Z",
+  "state": "closed",
+  "comments": 11,
+  "stars": 95939
+ },
+ {
+  "repo": "wolfpld/tracy",
+  "number": 1204,
+  "title": "[0.12.2] Fiber visualization seems broken",
+  "url": "https://github.com/wolfpld/tracy/issues/1204",
+  "created_at": "2025-11-22T22:29:57Z",
+  "state": "closed",
+  "comments": 3,
+  "stars": 17224
+ },
+ {
+  "repo": "shuding/nextra",
+  "number": 4271,
+  "title": "Missing ConfigContext.Provider Nextra v4 with App Router",
+  "url": "https://github.com/shuding/nextra/issues/4271",
+  "created_at": "2025-02-23T22:19:16Z",
+  "state": "closed",
+  "comments": 12,
+  "stars": 13954
+ },
+ {
+  "repo": "devlikeapro/waha",
+  "number": 1560,
+  "title": "[NOWEB] - Contacts returned without name",
+  "url": "https://github.com/devlikeapro/waha/issues/1560",
+  "created_at": "2025-10-22T22:21:54Z",
+  "state": "open",
+  "comments": 6,
+  "stars": 7997
+ },
+ {
+  "repo": "Genesis-Embodied-AI/genesis-world",
+  "number": 1623,
+  "title": "[Bug]: when using gs.metal and frictionloss, get_dofs_position gives all nans",
+  "url": "https://github.com/Genesis-Embodied-AI/genesis-world/issues/1623",
+  "created_at": "2025-08-23T22:23:37Z",
+  "state": "closed",
+  "comments": 4,
+  "stars": 30358
+ },
+ {
+  "repo": "mwittrien/BetterDiscordAddons",
+  "number": 2937,
+  "title": "[BUG] - GameActivityToggle - Visual Glitch (Low Priority)",
+  "url": "https://github.com/mwittrien/BetterDiscordAddons/issues/2937",
+  "created_at": "2025-02-21T22:52:47Z",
+  "state": "closed",
+  "comments": 5,
+  "stars": 2345
+ },
+ {
+  "repo": "SpikeHD/Dorion",
+  "number": 336,
+  "title": "[BUG] Push to talk doesn't work as expected",
+  "url": "https://github.com/SpikeHD/Dorion/issues/336",
+  "created_at": "2025-06-24T23:07:19Z",
+  "state": "open",
+  "comments": 2,
+  "stars": 2793
+ },
+ {
+  "repo": "brave/brave-browser",
+  "number": 46186,
+  "title": "Private window Shields toggle doesn't update panel",
+  "url": "https://github.com/brave/brave-browser/issues/46186",
+  "created_at": "2025-05-19T23:53:06Z",
+  "state": "closed",
+  "comments": 5,
+  "stars": 24384
+ },
+ {
+  "repo": "omacom/omarchy",
+  "number": 2458,
+  "title": "Background settings not accessible from Omarchy Menu > Style",
+  "url": "https://github.com/omacom/omarchy/issues/2458",
+  "created_at": "2025-10-14T22:55:17Z",
+  "state": "closed",
+  "comments": 2,
+  "stars": 48049
+ },
+ {
+  "repo": "astral-sh/uv",
+  "number": 11043,
+  "title": "Some packages failing to download and build due to caching",
+  "url": "https://github.com/astral-sh/uv/issues/11043",
+  "created_at": "2025-01-28T22:38:01Z",
+  "state": "closed",
+  "comments": 3,
+  "stars": 92952
+ },
+ {
+  "repo": "ziglang/zig",
+  "number": 22667,
+  "title": "undefined symbol: ___floatunoitf",
+  "url": "https://github.com/ziglang/zig/issues/22667",
+  "created_at": "2025-01-29T22:58:45Z",
+  "state": "open",
+  "comments": 3,
+  "stars": 43547
+ }
+]

@@ -123,6 +123,8 @@ def trace_report(connection, repo, number, limit=3, max_pages=1, max_links=3,
                             'referenced_prs_merged_before_seed': merged_before,
                             'assessment': 'explicit_reference_and_prior_merge_require_causal_review' if pair_links and merged_before
                             else 'explicit_reference_requires_causal_review' if pair_links else 'keyword_similarity_only'})
+    if not offline:
+        attach_fix_checks(repo, comparisons, by_number, token)
     result = {'version': 1, 'repository': repo, 'seed': number, 'query': query,
               'created_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
               'eligible_older_reports': eligible, 'candidate_limit': limit,
@@ -132,6 +134,33 @@ def trace_report(connection, repo, number, limit=3, max_pages=1, max_links=3,
     if judge_model:
         return review_saved(connection, repo, number, judge_model, judge_api_key,
                             expected_scope=review_scope(result, judge_model))
+    return result
+
+
+def attach_fix_checks(repo, comparisons, histories, token, seed_number=None):
+    """Record, per candidate with saved history, whether its fix reached the seed's version."""
+    from fixcheck import check_fix
+    seed = histories[seed_number] if seed_number is not None else next(iter(histories.values()))
+    cache = {}
+    for candidate in comparisons:
+        snapshot = histories.get(candidate['number'])
+        if snapshot is None:
+            continue
+        try:
+            candidate['fix_check'] = check_fix(repo, seed, snapshot, token, cache)
+        except (RuntimeError, ValueError, OSError, KeyError, TypeError) as error:
+            # The fix check is supplementary; a failure must not discard the investigation.
+            candidate['fix_check'] = {'verdict': 'error', 'message': f'Fix check unavailable: {error}', 'evidence': []}
+
+
+def refresh_fix_checks(connection, repo, number, token=None):
+    """Run the fix check on a saved investigation without retracing it."""
+    payload = _saved_payload(connection, repo, number)
+    result = _decode_investigation(payload)
+    histories = {h['number']: h for h in result['histories']}
+    attach_fix_checks(repo, result['comparisons'], histories, token, seed_number=number)
+    result['conclusion'] = case_conclusion(result)
+    _replace_review_payload(connection, repo, number, payload, json.dumps(result))
     return result
 
 
@@ -239,8 +268,35 @@ def load_investigation(connection, repo, number):
     return _decode_investigation(_saved_payload(connection, repo, number))
 
 
+FIX_VERDICTS = ('fix_missing', 'fix_included')
+
+
+def focal_fix_check(result):
+    """The fix check for the match the finding is about: a shared-cause review, else an unreviewed link."""
+    candidates = result['comparisons']
+    reviewed = [c for c in candidates if c.get('judge', {}).get('relationship') in ('recurrence', 'same_cause')]
+    unreviewed_links = [c for c in candidates if 'judge' not in c and c.get('explicit_references')]
+    for candidate in reviewed or unreviewed_links:
+        check = candidate.get('fix_check') or {}
+        if check.get('verdict') in FIX_VERDICTS:
+            return check
+    return None
+
+
 def case_conclusion(result):
-    """Summarize the checked relationships within this investigation's coverage."""
+    """Summarize the checked relationships, then where the earlier fix stands for this version."""
+    finding = _relationship_finding(result)
+    check = focal_fix_check(result)
+    if check:
+        # The fix check answers what these sentences leave open.
+        for open_question in (' Check whether a fix for the earlier failure reached the version in this report.',
+                              ' A return of the bug after a fix remains unconfirmed.'):
+            finding = finding.replace(open_question, '')
+        finding += ' ' + check['message']
+    return finding
+
+
+def _relationship_finding(result):
     candidates = result['comparisons']
     if not candidates:
         if not result['eligible_older_reports']:
@@ -328,6 +384,16 @@ def render_investigation(result):
                       f'merged {pr["merged_at"]}; effectiveness is unverified.']
             if pr.get('mention_url'):
                 lines.append(f'  [Where the PR was mentioned]({github_url(pr["mention_url"], candidate["url"])})')
+        check = candidate.get('fix_check')
+        if check:
+            lines += ['', f'Fix check ({check["verdict"].replace("_", " ")}): {markdown_text(check["message"])}']
+            if check.get('affected_version'):
+                lines.append(f'- Version named in the seed: {check["affected_version"]} '
+                             f'(context: "{markdown_text(check.get("affected_context") or "")}").')
+            for item in check.get('evidence', []):
+                lines.append(f'- {item["kind"].replace("_", " ")}: {markdown_text(item.get("quote") or "")} '
+                             f'[source]({github_url(item.get("url"), candidate["url"])})')
+            lines.append('- Release and commit records show where a fix shipped, not that it worked.')
         if 'judge' in candidate:
             judgment = candidate['judge']
             lines += ['', f'**{markdown_text(judgment_summary(judgment))}**', '',

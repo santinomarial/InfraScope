@@ -1,0 +1,39 @@
+{
+ "description": "Ground-truth check for the random sample, collected from GitHub issue timelines (marked_as_duplicate events via GraphQL and cross-referenced issues) and issue bodies. older_links lists older issues GitHub or the seed body connects to the seed; InfraScope only searches older reports, so newer_duplicates are recorded but not counted as misses. Issues not listed in links had no GitHub-recorded older issue link.",
+ "collected": "2026-12-03",
+ "links": {
+  "ziglang/zig#22667": {
+   "older_links": [15057],
+   "source": "issue body: #15057 \"appears to be the same issue\"",
+   "default_shortlist": {"15057": "same_cause (GitHub reference)"},
+   "recovered_by_default": [15057]
+  },
+  "anthropics/claude-code#8790": {
+   "older_links": [6836, 7991, 8077, 8187, 8303, 8763],
+   "source": "timeline cross-references and duplicate-bot comments",
+   "default_shortlist": {"8077": "shared_symptoms (GitHub reference)", "8187": "shared_symptoms (GitHub reference)"},
+   "recovered_by_default": [8077, 8187],
+   "wider_retrieval_only_rerun": {
+    "candidates": 6,
+    "linked_lookups": 10,
+    "recovered": [8077, 8187, 8303, 8763],
+    "note": "All 6 slots were filled by GitHub references; the run warned that 10 references were not looked up. No judge calls."
+   }
+  },
+  "puppeteer/puppeteer#13921": {
+   "older_links": [],
+   "newer_duplicates": [13924, 13938, 13999, 14289],
+   "source": "marked_as_duplicate timeline events"
+  },
+  "astral-sh/uv#11043": {
+   "older_links": [],
+   "newer_duplicates": [11101],
+   "source": "marked_as_duplicate timeline event"
+  },
+  "triton-lang/triton#8764": {
+   "older_links": [],
+   "linked_pull_requests": [7881],
+   "source": "issue body links bisected bad commit PR #7881; pull requests are not shortlist candidates by design"
+  }
+ }
+}

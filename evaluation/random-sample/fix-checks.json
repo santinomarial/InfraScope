@@ -1,0 +1,503 @@
+[
+ {
+  "issue": "xournalpp/xournalpp#6316",
+  "candidate": 4336,
+  "judge_label": "shared_symptoms",
+  "shown_in_app": true,
+  "verdict": "fix_included",
+  "affected_version": "1.2.5",
+  "fixed_in": "1.2.4",
+  "message": "1.2.5 should already include the fix for #4336 (first in 1.2.4). If the same failure occurs in 1.2.5, this may be a recurrence; check the fix and the failure.",
+  "evidence": [
+   {
+    "kind": "merged_pr",
+    "version": null,
+    "contained": true,
+    "quote": "PR #5583 merged 2024-04-08: Fix various Dark/Light Theme inconsistencies",
+    "url": "https://github.com/xournalpp/xournalpp/pull/5583"
+   },
+   {
+    "kind": "release_notes",
+    "version": "1.2.4",
+    "contained": null,
+    "quote": "Release notes for v1.2.4 mention PR #5583.",
+    "url": "https://github.com/xournalpp/xournalpp/releases/tag/v1.2.4"
+   }
+  ]
+ },
+ {
+  "issue": "xournalpp/xournalpp#6316",
+  "candidate": 2354,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": "1.2.5",
+  "fixed_in": null,
+  "message": "No fix for #2354 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "MikePopoloski/slang#1303",
+  "candidate": 1258,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #1258 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "MikePopoloski/slang#1303",
+  "candidate": 1251,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #1251 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "LLukas22/Jellyswarrm#9",
+  "candidate": 8,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #8 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "LLukas22/Jellyswarrm#9",
+  "candidate": 5,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "version_unknown",
+  "affected_version": null,
+  "fixed_in": "0.1.1",
+  "message": "The fix for #5 is recorded in release 0.1.1, but this report does not name a version that matches a release tag.",
+  "evidence": [
+   {
+    "kind": "maintainer_statement",
+    "version": "0.1.1",
+    "contained": null,
+    "quote": "LLukas22 (owner): Should be fixed in 0.1.1",
+    "url": "https://github.com/LLukas22/Jellyswarrm/issues/5#issuecomment-3218050491"
+   },
+   {
+    "kind": "merged_pr",
+    "version": null,
+    "contained": null,
+    "quote": "PR #6 merged 2025-08-24: Parse `PlaybackRate` correctly",
+    "url": "https://github.com/LLukas22/Jellyswarrm/pull/6"
+   },
+   {
+    "kind": "release_notes",
+    "version": "0.1.1",
+    "contained": null,
+    "quote": "Release notes for v0.1.1 mention PR #6.",
+    "url": "https://github.com/LLukas22/Jellyswarrm/releases/tag/v0.1.1"
+   }
+  ]
+ },
+ {
+  "issue": "encounter/objdiff#252",
+  "candidate": 148,
+  "judge_label": "shared_symptoms",
+  "shown_in_app": true,
+  "verdict": "version_unknown",
+  "affected_version": null,
+  "fixed_in": "3.0.0",
+  "message": "The fix for #148 is recorded in release 3.0.0, but this report does not name a version that matches a release tag.",
+  "evidence": [
+   {
+    "kind": "maintainer_statement",
+    "version": "3.0.0",
+    "contained": null,
+    "quote": "encounter (owner): Fixed in v3.0.0-alpha.1",
+    "url": "https://github.com/encounter/objdiff/issues/148#issuecomment-2693355089"
+   }
+  ]
+ },
+ {
+  "issue": "encounter/objdiff#252",
+  "candidate": 229,
+  "judge_label": "uncertain",
+  "shown_in_app": true,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #229 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "PathOfBuildingCommunity/PathOfBuilding-PoE2#249",
+  "candidate": 248,
+  "judge_label": "shared_symptoms",
+  "shown_in_app": true,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #248 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "PathOfBuildingCommunity/PathOfBuilding-PoE2#249",
+  "candidate": 217,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #217 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "cloudflare/actors#74",
+  "candidate": 15,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "version_unknown",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "The fix for #15 is recorded in a merged pull request, but this report does not name a version that matches a release tag.",
+  "evidence": [
+   {
+    "kind": "merged_pr",
+    "version": null,
+    "contained": null,
+    "quote": "PR #17 merged 2025-06-29: Sanitize trackingIdString in SQL statement",
+    "url": "https://github.com/cloudflare/actors/pull/17"
+   }
+  ]
+ },
+ {
+  "issue": "cloudflare/actors#74",
+  "candidate": 28,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "version_unknown",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "The fix for #28 is recorded in a merged pull request, but this report does not name a version that matches a release tag.",
+  "evidence": [
+   {
+    "kind": "merged_pr",
+    "version": null,
+    "contained": null,
+    "quote": "PR #29 merged 2025-07-09: Include forceEviction option in destroy",
+    "url": "https://github.com/cloudflare/actors/pull/29"
+   }
+  ]
+ },
+ {
+  "issue": "triton-lang/triton#8764",
+  "candidate": 5204,
+  "judge_label": "shared_symptoms",
+  "shown_in_app": true,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #5204 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "triton-lang/triton#8764",
+  "candidate": 8473,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #8473 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "NVIDIA/TensorRT-LLM#5656",
+  "candidate": 5099,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #5099 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "NVIDIA/TensorRT-LLM#5656",
+  "candidate": 3583,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #3583 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "anthropics/claude-code#8790",
+  "candidate": 8077,
+  "judge_label": null,
+  "shown_in_app": true,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #8077 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "anthropics/claude-code#8790",
+  "candidate": 8187,
+  "judge_label": null,
+  "shown_in_app": true,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #8187 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "puppeteer/puppeteer#13921",
+  "candidate": 11462,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #11462 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "puppeteer/puppeteer#13921",
+  "candidate": 13080,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #13080 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "wolfpld/tracy#1204",
+  "candidate": 740,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": "0.12.2",
+  "fixed_in": null,
+  "message": "No fix for #740 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "wolfpld/tracy#1204",
+  "candidate": 937,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": "0.12.2",
+  "fixed_in": null,
+  "message": "No fix for #937 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "shuding/nextra#4271",
+  "candidate": 4193,
+  "judge_label": "uncertain",
+  "shown_in_app": true,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #4193 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "shuding/nextra#4271",
+  "candidate": 3148,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #3148 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "devlikeapro/waha#1560",
+  "candidate": 1471,
+  "judge_label": "shared_symptoms",
+  "shown_in_app": true,
+  "verdict": "no_fix_found",
+  "affected_version": "2025.10.4",
+  "fixed_in": null,
+  "message": "No fix for #1471 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "devlikeapro/waha#1560",
+  "candidate": 1239,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": "2025.10.4",
+  "fixed_in": null,
+  "message": "No fix for #1239 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "Genesis-Embodied-AI/genesis-world#1623",
+  "candidate": 1453,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": "0.3.1",
+  "fixed_in": null,
+  "message": "No fix for #1453 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "Genesis-Embodied-AI/genesis-world#1623",
+  "candidate": 1391,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": "0.3.1",
+  "fixed_in": null,
+  "message": "No fix for #1391 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "mwittrien/BetterDiscordAddons#2937",
+  "candidate": 1957,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #1957 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "mwittrien/BetterDiscordAddons#2937",
+  "candidate": 1977,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #1977 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "SpikeHD/Dorion#336",
+  "candidate": 211,
+  "judge_label": "shared_symptoms",
+  "shown_in_app": true,
+  "verdict": "no_fix_found",
+  "affected_version": "6.8.0",
+  "fixed_in": null,
+  "message": "No fix for #211 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "SpikeHD/Dorion#336",
+  "candidate": 205,
+  "judge_label": "shared_symptoms",
+  "shown_in_app": true,
+  "verdict": "no_fix_found",
+  "affected_version": "6.8.0",
+  "fixed_in": null,
+  "message": "No fix for #205 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "brave/brave-browser#46186",
+  "candidate": 44688,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #44688 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "brave/brave-browser#46186",
+  "candidate": 35448,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #35448 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "omacom/omarchy#2458",
+  "candidate": 2219,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #2219 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "omacom/omarchy#2458",
+  "candidate": 2421,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": null,
+  "fixed_in": null,
+  "message": "No fix for #2421 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "astral-sh/uv#11043",
+  "candidate": 10946,
+  "judge_label": "uncertain",
+  "shown_in_app": true,
+  "verdict": "no_fix_found",
+  "affected_version": "0.5.18",
+  "fixed_in": null,
+  "message": "No fix for #10946 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "astral-sh/uv#11043",
+  "candidate": 2810,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": "0.5.18",
+  "fixed_in": null,
+  "message": "No fix for #2810 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "ziglang/zig#22667",
+  "candidate": 15057,
+  "judge_label": "same_cause",
+  "shown_in_app": true,
+  "verdict": "no_fix_found",
+  "affected_version": "0.14.0",
+  "fixed_in": null,
+  "message": "No fix for #15057 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ },
+ {
+  "issue": "ziglang/zig#22667",
+  "candidate": 13989,
+  "judge_label": "unrelated",
+  "shown_in_app": false,
+  "verdict": "no_fix_found",
+  "affected_version": "0.14.0",
+  "fixed_in": null,
+  "message": "No fix for #13989 was found in its linked pull requests, maintainer comments or release notes.",
+  "evidence": []
+ }
+]

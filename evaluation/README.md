@@ -14,6 +14,30 @@ Until labels are entered, agreement is null. A filled reviewer name does not by 
 
 [reserved-holdout.json](reserved-holdout.json) reserves eight seed cases, excluding all development-pair endpoints and all endpoints of explicit references found in frozen bodies. Candidates and labels are unreviewed. Unlinked here means no observed body reference, not proof that no relationship exists; missing discussions and semantic duplicates remain limitations. Do not inspect their outcomes or use their labels while changing prompts/retrieval. Run the frozen final method once after independent labeling. No held-out scores are reported here.
 
+## Random public bug reports, December 2026
+
+This check runs the live shortlist and judge on bug reports outside Redis that were not used during development. It measures whether the pipeline completes and whether its labels stay cautious on unfamiliar repositories. It does not measure recall.
+
+**Method.** [`sample.py`](random-sample/sample.py) uses seed 20261203 to draw 20 random days in 2025. For each day it searches GitHub for `is:issue label:bug created:<day> comments:>=2`, shuffles the results, and takes the first issue from a repository with at least 200 stars, one issue per repository. [`run.py`](random-sample/run.py) runs the app's live path on each issue: load recent issues, trace with 2 candidates, discovery on, at most 3 linked lookups, judge `gpt-4.1`. Ground truth comes from GitHub timelines (`marked_as_duplicate` events and cross-referenced older issues) and issue bodies, recorded in [`github-links.json`](random-sample/github-links.json).
+
+**Results.** All 20 issues completed (median 16 s, no judge errors). Of 40 candidates, 5 were selected by GitHub reference and 35 by keyword search. Final labels: 27 unrelated, 9 shared symptoms, 3 uncertain, 1 same cause, 0 recurrence. The judge discarded 13 of 157 quotations (8%) because they did not appear word for word in the sources. Evidence gates changed 3 proposed `unrelated` labels to `uncertain`.
+
+| Seed issue | GitHub-recorded link | InfraScope result |
+|---|---|---|
+| ziglang/zig#22667 | Body says older #15057 "appears to be the same issue" | #15057 shortlisted by reference, labeled same cause |
+| anthropics/claude-code#8790 | 6 older issues: #6836, #7991, #8077, #8187, #8303, #8763 | Default 2 slots: #8077 and #8187, both shared symptoms. A retrieval-only rerun with 6 candidates and 10 lookups found 4 of 6 (#8077, #8187, #8303, #8763); all 6 slots were references, and it warned that 10 references were not looked up |
+| puppeteer/puppeteer#13921 | Duplicates are newer: #13924, #13938, #13999, #14289 | Not a miss; only older reports are searched |
+| astral-sh/uv#11043 | Duplicate is newer: #11101 | Not a miss; only older reports are searched |
+| triton-lang/triton#8764 | Links #7881, a pull request (bisected bad commit) | Not a candidate by design; pull requests are not shortlisted |
+
+The other 15 issues have no GitHub-recorded older link. The author read the 9 shared-symptom rationales and found them reasonable, for example Dorion push-to-talk keybinding bugs and objdiff MSVC demangling failures. This is not an independent review.
+
+**Limits.** Twenty issues is a small sample. Unlinked misses have no labels, so the absence of a GitHub link says nothing about related reports the shortlist failed to find. Two candidate slots cannot hold every link when an issue has many, as #8790 shows. Labels are model hypotheses with verified quotations, not confirmed relationships.
+
+**Fix check on the same matches.** [`fix_checks.py`](random-sample/fix_checks.py) reran the fix check on the 40 recorded matches ([`fix-checks.json`](random-sample/fix-checks.json); GitHub records only, no model calls). It found no fix for 35, could not identify the reported version for 4, and found one fix already present: xournalpp#6316 reports 1.2.5, while PR #5583, which closes #4336 (a shared-symptoms match), is in the 1.2.5 history and in the 1.2.4 release notes. That is a lead for a possible recurrence, not a confirmed one. An earlier version of the check treated any linked pull request as a fix and produced fix verdicts for unrelated refactoring PRs; counting only PRs that use GitHub's closing keywords removed them, and the app hides fix checks for matches the review labels unrelated. On redis#14491 the check reports that 8.2.2 predates the fix for #14382 first released in 8.2.3, from a collaborator's comment, matching what the maintainer told the reporter.
+
+**Rerun.** Print the summary offline with `python3 evaluation/random-sample/summarize.py`. A live rerun needs `GITHUB_TOKEN` and an OpenAI key in `.streamlit/secrets.toml`, and costs about 40 `gpt-4.1` requests. `run.py` skips issues already in `results.jsonl`, so move that file aside first. `sample.py` uses the `gh` CLI; GitHub search results drift over time, so the frozen [`sample.json`](random-sample/sample.json) is the reference sample.
+
 ## Query cleanup experiment
 
 The original annotated dataset explicitly uses `query_strategy: legacy`, preserving its published rankings. New preparation and `trace` use `focused`: fenced code and routine log lines are removed, while diagnostic error lines are retained. Both the seed query and candidate text are cleaned. Source snapshots remain unchanged. New reference extraction ignores passing test lines, removing the four incidental links identified during review; original frozen link evidence remains intact for historical comparison.

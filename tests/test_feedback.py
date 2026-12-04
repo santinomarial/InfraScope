@@ -235,7 +235,8 @@ class FeedbackTests(unittest.TestCase):
         save_history(self.connection, history(earlier))
         pr = {**issue(8, 'Patch', 2018), 'pull_request': {}}
         future = issue(9, 'Later thread', 2026)
-        with patch('github.request_json', side_effect=[(earlier, False), (pr, False), (future, False)]) as api:
+        with patch('github.request_json', side_effect=[(earlier, False), (pr, False), (future, False)]) as api, \
+                patch('fixcheck.check_fix', return_value={'verdict': 'no_fix_found', 'message': '', 'evidence': []}):
             case = trace_report(self.connection, 'demo/demo', 12, discover=True)
         self.assertEqual([call.args[0] for call in api.call_args_list],
                          [f'/repos/demo/demo/issues/{n}' for n in (7, 8, 9)])
@@ -244,7 +245,9 @@ class FeedbackTests(unittest.TestCase):
         self.assertTrue(case['reference_lookup_warnings'])
         with patch('github.request_json', side_effect=AssertionError('Offline network request')):
             offline = trace_report(self.connection, 'demo/demo', 12, offline=True)
-        self.assertEqual(offline['comparisons'], case['comparisons'])
+        # Offline replay reproduces the shortlist; the fix check needs GitHub and is skipped offline.
+        self.assertEqual(offline['comparisons'], [{k: v for k, v in c.items() if k != 'fix_check'}
+                                                  for c in case['comparisons']])
         self.assertIn('Selected by: GitHub reference', render_investigation(offline))
 
     def test_summary_uses_accepted_evidence_and_scopes_partial_reviews(self):

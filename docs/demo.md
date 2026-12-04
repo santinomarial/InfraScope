@@ -1,41 +1,39 @@
-# Demo script (about 6 minutes)
+# Video plan (5 minutes)
 
-Two real Redis cases show what InfraScope is for: given a new bug report, find the earlier report it relates to, show the evidence, and say how strong the relationship is without overclaiming.
+Talking points and timings, not a script. Slides orient the audience for about 1 minute 45 seconds; the demo takes about 3 minutes and answers the problem statement on one real Redis case.
 
-## Before you present
+## Before you record
 
-- Open the hosted app and click **Try an example** once, then **AI review → Run AI review**, so the packaged case already carries a review (it is reused on later clicks until the app restarts).
-- Confirm the sidebar says AI review uses `gpt-4.1` and that `GITHUB_TOKEN` is set on the host (otherwise visitors share GitHub's 60 requests per hour).
-- Optional warm-up: paste the live case below once so its GitHub data is cached.
+- Start the app with a GitHub token so live collection is not rate-limited: `export GITHUB_TOKEN=...`, then `.venv/bin/python -m streamlit run streamlit_app.py --server.address 127.0.0.1`. Confirm the sidebar says AI review uses `gpt-4.1`.
+- Do one dry run of the demo below. It warms GitHub data, and the AI review of #14491 has returned *same cause* on every `gpt-4.1` run so far.
+- Open a second browser window on the same server for the Discussion step.
+- Keep the backup ready: **Try an example** (redis#16085) needs no network, and slide 9 (microsoft/vscode#349165) shows a linked report the review calls unrelated.
 
-## 1. The problem (30 s)
+## Slides (about 1:45)
 
-"When a crash report comes in, the first question is: have we seen this before, and was it fixed? Answering that means digging through hundreds of old issues, comments and pull requests."
+| Slide | Time | Point to make |
+|---|---|---|
+| 1. Have we seen this bug before? | 10 s | Problem: what failed last time, what was fixed, did the fix reach my version. |
+| 2. What I see after I paste an issue | 15 s | Finding first, then matches, evidence and discussion. **Scope since Journal 5:** Discussion tab, timeline linked to GitHub events, and Suggested remedy / Test result posts are all in place; added verified-quote AI review and the fix check, which answers what Journal 5 left open. |
+| 3. Which older reports should I read? | 15 s | Decision 1: explicit links first, BM25 fills the rest. |
+| 4. When can I call a bug recurring? | 15 s | Decision 2: earlier failure, effective fix, later failure in a version with the fix; InfraScope checks which release shipped it. |
+| 5. How do I check the AI's reasoning? | 15 s | Decision 3: a label stands only on verified quotes from both reports. |
+| 6–7. Evaluation | 25 s | 70% known-link recall for the keyword baseline on Redis; 20/20 random public bug reports finished, no recurrence overclaims. Robustness, not recall. |
+| 8. Did the fix reach my version? | 10 s | Set up the demo question, then switch to the app. |
 
-## 2. Packaged case: redis#16085 (2 min)
+## Demo (about 3:00): redis#14491
 
-1. Landing page → **Try an example**.
-2. **Finding**: GitHub links #16085 with #16078. The stat tiles show how many older reports were searched.
-3. **Top match #16078**, *Selected by GitHub reference*. Open **Inspect evidence** to show the three source links.
-4. Second match #10578 came from keyword search only. Its review says *unrelated*: ranking is not the conclusion.
-5. **AI citations for #16078**: the model's label (*same cause*) stands only because verified quotations from **both** reports name the same change (#15151). Point at the *Supports: cause* badges and the source links.
-6. **Evidence timeline** → filter **Pull requests**: the fix PRs #16083 and #16086 appear on the same timeline as the reports.
+1. **Paste** `https://github.com/redis/redis/issues/14491` with AI review on (sidebar checkbox) and open it. (20 s)
+2. **Finding and top match.** #14382 is first, *selected by GitHub reference*: the reporter asked whether it was a duplicate, and the two reports share few keywords. (30 s)
+3. **AI citations for #14382.** *Same cause*, with quotes verified in both reports; point at the *Supports: cause* badges and a source link. (35 s)
+4. **Fix check on the #14382 card.** *8.2.2 predates the fix for #14382, first released in 8.2.3. Upgrading to 8.2.3 is the documented remedy.* Open **Fix check evidence**: the version comes from the crash-log line `Redis version=8.2.2`, not the `RedisBloom version 8.2.3` module line, and the fix version from a collaborator's comment. This is a duplicate on an older release, not a recurrence. (40 s)
+5. **Evidence timeline.** When each report and comment happened, on one chart; select a marker to open its GitHub source. (20 s)
+6. **Discussion.** On the #14382 thread, post a *Suggested remedy* ("Upgrade to 8.2.3"); in the second window, post a *Test result*. Both appear in each window within seconds. (35 s)
 
-## 3. Live case: redis#14491 (2 min)
-
-1. **Change issue** (or the landing page) → paste `https://github.com/redis/redis/issues/14491` → **Continue**.
-2. InfraScope reads the discussion, where the reporter asked whether this is a duplicate of #14382. **#14382 is the top match, selected by GitHub reference.** It shares few keywords, which is why references come first.
-3. **AI review → Run AI review.** Expected: **same cause**. Explain the distinction the app enforces: both reports predate the fix in 8.2.3, so this is a duplicate, not a *recurrence*. A recurrence label needs dated evidence of an effective earlier fix, a later failure, and a version containing the fix. If a model claims recurrence without that evidence, InfraScope keeps only the shared-cause label it can support.
-
-## 4. Trust and limits (1 min)
-
-- **Coverage & limits** shows the search terms, how much history was collected, and what was not.
-- Every AI quotation is located word for word in the sources; unverifiable ones are discarded and counted.
-- Labels remain hypotheses. A link or a merged PR does not prove a fix worked; absence of a match proves nothing about the rest of the repository.
-- Engineers can discuss any report or PR in **Discussion** and share a link to the thread.
+Close in one sentence: InfraScope found the earlier report, showed why it is related, and answered whether the fix reached this version, each with a source.
 
 ## If something goes wrong
 
-- **GitHub rate limit**: the message says when to retry. Use **Try an example**, which needs no GitHub requests.
-- **AI review error or slow response**: the evidence and matches remain usable without it.
-- **Fallback recording**: keep a screen recording of sections 2 and 3.
+- **GitHub rate limit:** the message says when to retry. Switch to **Try an example**, which needs no GitHub requests.
+- **AI review error or slow response:** the matches, fix check, timeline and discussion work without it.
+- **Different AI label on the day:** open the citations and show that the label is held to verified quotes; the fix check does not depend on the model.

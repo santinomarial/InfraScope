@@ -16,7 +16,8 @@ from github import fetch_issues, starting_issues
 from commit_review import findings, review
 from history import github_url, markdown_text
 from investigation import (trace_report, render_investigation, review_saved, load_investigation,
-                           discovery_summary, judgment_summary, case_conclusion, review_scope, ReviewConflict)
+                           discovery_summary, judgment_summary, case_conclusion, review_scope, ReviewConflict,
+                           refresh_fix_checks)
 from investigation_notes import render_discussion
 from retrieval import search_issues
 from storage import connect_database, save_issues
@@ -117,6 +118,36 @@ def select_demo():
     st.session_state['demo_requested'] = True
 
 
+FIX_BADGES = {'fix_missing': ('Fix not in this version', 'amber'), 'fix_included': ('Fix already in this version', 'red'),
+              'version_unknown': ('Version not identified', ''), 'no_fix_found': ('No fix found', ''),
+              'error': ('Fix check unavailable', '')}
+EVIDENCE_LABELS = {'maintainer_statement': 'Maintainer comment', 'release_notes': 'Release notes',
+                   'merged_pr': 'Merged pull request'}
+
+
+def render_fix_check(check, candidate, repository):
+    label, tone = FIX_BADGES.get(check.get('verdict'), ('Fix check', ''))
+    st.html(chips(badge('Fix check', 'plain'), badge(label, tone)))
+    st.markdown(clean(check.get('message', ''), 600))
+    evidence = check.get('evidence', [])
+    if evidence or check.get('affected_version'):
+        with st.expander(f'Fix check evidence for #{candidate["number"]}'):
+            if check.get('affected_version'):
+                st.markdown(f'**Version named in this report:** {clean(check["affected_version"])}')
+                if check.get('affected_context'):
+                    st.code(check['affected_context'], language=None, wrap_lines=True)
+                if check.get('other_versions'):
+                    st.caption('Other release versions mentioned: ' + ', '.join(map(clean, check['other_versions'])))
+            for item in evidence:
+                line = f'**{EVIDENCE_LABELS.get(item["kind"], item["kind"])}** · {clean(item.get("quote") or "", 300)}'
+                if item.get('contained') is not None:
+                    line += ' · ' + ('in' if item['contained'] else 'not in') + f' the history of {clean(check.get("affected_version") or "")}'
+                st.markdown(line)
+                if item.get('url'):
+                    st.link_button('Source ↗', github_url(item['url'], 'https://github.com/' + repository))
+            st.caption(check.get('notice') or 'Release and commit records show where a fix shipped, not that it worked.')
+
+
 def render_matches(result):
     records = {s['number']: s['issue'] for s in result['histories']}
     for rank, candidate in enumerate(result['comparisons'], start=1):
@@ -149,6 +180,9 @@ def render_matches(result):
                         if pr.get('mention_url'):
                             st.markdown(f'[Where the PR was mentioned]({github_url(pr["mention_url"], candidate["url"])})')
                     st.caption('References are observations, not independent confirmations of a shared cause.')
+            # A fix for a report the review judged unrelated says nothing about this issue.
+            if candidate.get('fix_check') and candidate.get('judge', {}).get('relationship') != 'unrelated':
+                render_fix_check(candidate['fix_check'], candidate, result['repository'])
             if 'judge' in candidate:
                 judgment = candidate['judge']
                 st.write(judgment_summary(judgment))
@@ -307,6 +341,17 @@ def render_result(connection, result, model, api_key, *, change_issue=None):
             st.link_button('Change issue', '/')
         with st.popover('AI review'):
             render_review(connection, result, model, api_key)
+        histories = {h['number'] for h in result['histories']}
+        if any(c['number'] in histories and 'fix_check' not in c for c in result['comparisons']):
+            if st.button('Check fixes', help='Check whether each earlier fix reached the version named in this report. '
+                                             'Reads GitHub releases, tags and maintainer comments.'):
+                try:
+                    with st.spinner('Reading releases, tags and maintainer comments…'):
+                        st.session_state['result'] = refresh_fix_checks(
+                            connection, result['repository'], result['seed'], os.environ.get('GITHUB_TOKEN'))
+                except (ValueError, RuntimeError, OSError, sqlite3.Error) as error:
+                    st.session_state['review_notice'] = f'Fix check failed: {error}'
+                st.rerun()
         with st.popover('Share & export'):
             st.markdown(f'[Open saved investigation](?{query})')
             st.download_button('Download investigation', render_investigation(result),

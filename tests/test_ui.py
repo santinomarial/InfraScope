@@ -11,6 +11,8 @@ from storage import connect_database
 from investigation import load_investigation, save_investigation
 from contextlib import closing
 
+NO_FIX = {'verdict': 'no_fix_found', 'message': 'No fix found.', 'evidence': []}
+
 try:
     from streamlit.testing.v1 import AppTest
 except ImportError:
@@ -129,7 +131,8 @@ class BrowserWorkflowTests(unittest.TestCase):
         found = ([older], {'queries': ['q'], 'returned': 1, 'total_matches': 1, 'incomplete_results': False})
         with patch('github.request_json', side_effect=[(issue,False), ([],False), ([],False),
                                                         (older,False), ([],False), ([],False)]), \
-                patch('github.search_older_issues', return_value=found) as search:
+                patch('github.search_older_issues', return_value=found) as search, \
+                patch('fixcheck.check_fix', return_value=NO_FIX):
             self.button('Investigate this issue').click().run()
         self.assertFalse(self.app.exception)
         self.assertFalse(self.app.error)
@@ -150,7 +153,8 @@ class BrowserWorkflowTests(unittest.TestCase):
         self.app.checkbox(key='enable_ai').check().run()
         next(n for n in self.app.number_input if n.label == 'Candidate reports').set_value(1)
         next(w for w in self.app.checkbox if w.label == 'Search GitHub for older related reports').uncheck()
-        with patch('judge.call_openai', side_effect=RuntimeError('simulated provider failure')) as judge:
+        with patch('judge.call_openai', side_effect=RuntimeError('simulated provider failure')) as judge, \
+                patch('fixcheck.check_fix', return_value=NO_FIX):
             self.button('Continue →').click().run()
         self.assertFalse(self.app.exception)
         self.assertEqual(judge.call_args.args[1:], ('host-model', fake_key))
